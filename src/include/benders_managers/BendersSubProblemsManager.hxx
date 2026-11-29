@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <chrono>
 #include <exception>
 #include <execution>
 #include <filesystem>
@@ -13,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "plugin/BendersPlugin.h"
 #include "utilities/common/BendersStructsDatas.h"
 #include "utilities/benders_managers_utilities/SubproblemBasisCache.h"
 #include "utilities/benders_managers_utilities/SubproblemCut.h"
@@ -35,8 +37,9 @@ using PostSolveHook = std::function<
  *   - MakeFastBeginHookImpl(Args...)  — which subproblems to solve (batch-scoped or all)
  *   - MakeCacheBeginHookImpl(Args...) — same for the cache mode
  *
- * Unlike xpansion, there is no plugin (so no micro-iterations) and no skeleton mode
- * (CacheProblems::COMPACT): the latter is rejected at construction.
+ * The plugin's sub-resolution and micro-iteration hooks are called around each subproblem
+ * solve. Unlike xpansion, there is no skeleton mode (CacheProblems::COMPACT): it is rejected
+ * at construction.
  */
 template<typename Derived>
 class BendersSubProblemsManager
@@ -55,6 +58,7 @@ protected:
     Logger logger_;
     std::filesystem::path log_file_; /*!< Solver log of every subproblem */
     std::shared_ptr<Output::OutputWriter> writer_;
+    std::shared_ptr<BendersPlugin> plugin_;
 
     // Injectable hooks
     std::function<void(const std::vector<std::string>&)> on_variables_indices_set_;
@@ -69,13 +73,15 @@ public:
                               Logger logger,
                               std::filesystem::path log_file,
                               std::shared_ptr<Output::OutputWriter> writer,
-                              CouplingMap& coupling_map):
+                              CouplingMap& coupling_map,
+                              std::shared_ptr<BendersPlugin> plugin):
         coupling_map_(coupling_map),
         data_(data),
         options_(options),
         logger_(std::move(logger)),
         log_file_(std::move(log_file)),
-        writer_(std::move(writer))
+        writer_(std::move(writer)),
+        plugin_(std::move(plugin))
     {
         if (options_.CACHE_PROBLEMS == CacheProblems::COMPACT)
         {
@@ -192,12 +198,21 @@ public:
     // Execution policy selection
     // ---------------------------------------------------------------
 
-    // Subproblems are solved with Derived::EXECUTION_POLICY. xpansion falls back to a sequential
-    // loop for micro-iterations, which do not exist here.
+    // Subproblems are solved with Derived::EXECUTION_POLICY, except when micro-iterations are
+    // enabled: the plugin hooks then mutate state shared between subproblems (constraint maps)
+    // and call into a dynamically loaded library, none of which is guaranteed to be
+    // thread-safe. See BendersPlugin.
     template<typename It, typename F>
     void ForEachSubproblem(It first, It last, F&& f)
     {
-        std::for_each(Derived::EXECUTION_POLICY, first, last, std::forward<F>(f));
+        if (options_.MICRO_ITERATIONS)
+        {
+            std::for_each(std::execution::seq, first, last, std::forward<F>(f));
+        }
+        else
+        {
+            std::for_each(Derived::EXECUTION_POLICY, first, last, std::forward<F>(f));
+        }
     }
 
     // ---------------------------------------------------------------
@@ -313,24 +328,59 @@ public:
     {
         Timer subproblem_timer;
         worker->fix_linking_variables(data_.solution.x_cut);
+        plugin_->OnBendersSubResolutionStart(worker, name);
         // with this hook we try to avoid duplicating the whole bloc since the diffence is just the
         // overhead of the method finally so for every special case we just set a lambda function
-        if (post_reset_hook)
+        if (post_reset_hook && plugin_->ShouldRestoreSubproblemBasis())
         {
             post_reset_hook();
         }
 
-        // Subproblems are LPs (checked by SubproblemSolver)
-        subproblem_data.lpstatus = worker->solve();
-        if (subproblem_data.lpstatus != SOLVER_STATUS::OPTIMAL)
+        int num_micro_iter(0);
+        if (options_.MICRO_ITERATIONS)
         {
-            ReportInvalidStatus(name, subproblem_data.lpstatus, *worker);
+            bool added_rows = true;
+            plugin_->OnBendersMicroIterationStart();
+            while (added_rows)
+            {
+                auto t1 = std::chrono::steady_clock::now();
+                SolveAndCheckStatus(subproblem_data, name, worker);
+                auto t2 = std::chrono::steady_clock::now();
+                auto elapsed_microseconds = std::chrono::duration_cast<std::chrono::microseconds>(
+                                              t2 - t1)
+                                              .count();
+
+                num_micro_iter++;
+                plugin_->OnBendersMicroIterationEnd(name,
+                                                    added_rows,
+                                                    std::to_string(elapsed_microseconds),
+                                                    data_.control.it,
+                                                    num_micro_iter);
+            }
+        }
+        else
+        {
+            SolveAndCheckStatus(subproblem_data, name, worker);
         }
 
         subproblem_data.subproblem_cost = worker->get_objective_value();
         subproblem_data.var_name_and_subgradient = worker->subgradient();
         subproblem_data.simplex_iter = worker->simplex_iterations();
         subproblem_data.subproblem_timer = subproblem_timer.elapsed();
+
+        plugin_->OnBendersSubResolutionEnd();
+    }
+
+    // Subproblems are LPs (checked by SubproblemSolver)
+    void SolveAndCheckStatus(PlainData::SubProblemData& subproblem_data,
+                             const std::string& name,
+                             const SubproblemSolverPtr& worker)
+    {
+        subproblem_data.lpstatus = worker->solve();
+        if (subproblem_data.lpstatus != SOLVER_STATUS::OPTIMAL)
+        {
+            ReportInvalidStatus(name, subproblem_data.lpstatus, *worker);
+        }
     }
 
     // ---------------------------------------------------------------

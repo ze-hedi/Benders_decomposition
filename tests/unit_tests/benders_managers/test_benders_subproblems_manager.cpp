@@ -25,6 +25,7 @@
 
 #include "benders_managers/BendersSubProblemsManagerSequential.hxx"
 #include "gtest/gtest.h"
+#include "plugin/NoOperationPlugin.h"
 #include "test_utils/LoggerStub.h"
 #include "test_utils/WriterStub.h"
 
@@ -61,6 +62,8 @@ protected:
         fs::remove_all(input_dir_, ec);
     }
 
+    const std::shared_ptr<BendersPlugin> plugin_ = std::make_shared<NoOperationPlugin>();
+
     std::unique_ptr<BendersSubProblemsManagerSequential> make_manager()
     {
         return std::make_unique<BendersSubProblemsManagerSequential>(data_,
@@ -68,7 +71,8 @@ protected:
                                                                      logger_,
                                                                      "",
                                                                      writer_,
-                                                                     coupling_);
+                                                                     coupling_,
+                                                                     plugin_);
     }
 
     // Uses the warm start subproblem only, x0 fixed to x0_value

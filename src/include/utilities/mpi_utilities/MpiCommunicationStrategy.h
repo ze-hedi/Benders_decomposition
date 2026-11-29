@@ -80,6 +80,11 @@ public:
         return world_;
     }
 
+    [[nodiscard]] mpi::communicator* Communicator() override
+    {
+        return &world_;
+    }
+
 private:
     mpi::communicator world_;
 };

@@ -34,6 +34,7 @@
 #include "benders_managers/BendersMasterManager.h"
 #include "benders_managers/BendersSubProblemsManagerSequential.hxx"
 #include "gtest/gtest.h"
+#include "plugin/NoOperationPlugin.h"
 #include "test_utils/LoggerStub.h"
 #include "test_utils/WriterStub.h"
 
@@ -153,7 +154,8 @@ protected:
                                                         logger,
                                                         "",
                                                         writer,
-                                                        coupling_);
+                                                        coupling_,
+                                                        std::make_shared<NoOperationPlugin>());
         subproblems.MatchProblemToId();
         VariableMap problem_to_id = subproblems.GetProblemToId();
         if (options_.CACHE_PROBLEMS == CacheProblems::NO_CACHE)

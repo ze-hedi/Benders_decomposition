@@ -104,6 +104,7 @@ struct BendersBaseOptions: public SolverBaseOptions
     bool TRACE = true;
     bool BOUND_ALPHA = true;
     CacheProblems CACHE_PROBLEMS = CacheProblems::NO_CACHE;
+    bool MICRO_ITERATIONS = false;
 
     MasterFormulation MASTER_FORMULATION = MasterFormulation::INTEGER;
     BendersAlgorithm ALGORITHM = BendersAlgorithm::SEQUENTIAL;

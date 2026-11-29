@@ -90,24 +90,22 @@ protected:
 
     [[nodiscard]] std::unique_ptr<BendersMpi> make_mpi() const
     {
-        auto benders = std::make_unique<BendersMpi>(
-          options_,
-          std::make_shared<Benders::Test::LoggerNOOPStub>(),
-          std::make_shared<Benders::Test::WriterNOOPStub>(),
-          world_,
-          std::make_shared<MathLoggerDriver>());
-        benders->set_input_map(coupling_);
-        return benders;
+        return std::make_unique<BendersMpi>(options_,
+                                            coupling_,
+                                            std::make_shared<Benders::Test::LoggerNOOPStub>(),
+                                            std::make_shared<Benders::Test::WriterNOOPStub>(),
+                                            world_,
+                                            std::make_shared<MathLoggerDriver>());
     }
 
     // Sequential run of the same study, by rank 0 alone
     [[nodiscard]] std::pair<WorkerMasterData, int> run_sequential() const
     {
         BendersSequential benders(options_,
+                                  coupling_,
                                   std::make_shared<Benders::Test::LoggerNOOPStub>(),
                                   std::make_shared<Benders::Test::WriterNOOPStub>(),
                                   std::make_shared<MathLoggerDriver>());
-        benders.set_input_map(coupling_);
         benders.launch();
         return {benders.BestIterationWorkerMaster(),
                 benders.GetCurrentIterationData().control.it};

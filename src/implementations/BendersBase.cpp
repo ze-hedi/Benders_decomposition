@@ -7,10 +7,12 @@
 #include <stdexcept>
 #include <utility>
 
+#include "plugin/BendersPluginFactory.h"
 #include "solvers/LinearSolvers.h"
 #include "utilities/interfaces/LogUtils.h"
 
 BendersBase::BendersBase(BendersBaseOptions options,
+                         const CouplingMap& coupling_map,
                          Logger logger,
                          std::shared_ptr<Output::OutputWriter> writer,
                          std::shared_ptr<MathLoggerDriver> mathLoggerDriver,
@@ -25,6 +27,12 @@ BendersBase::BendersBase(BendersBaseOptions options,
                     relevantIterationData_),
     communication_strategy_(std::move(communication_strategy))
 {
+    set_input_map(coupling_map);
+    benders_plugin_ = BendersPluginFactory(_options).CreatePlugin(
+      coupling_map,
+      _options.MICRO_ITERATIONS,
+      communication_strategy_->Communicator(),
+      output_manager_.GetLogger());
 }
 
 /*!

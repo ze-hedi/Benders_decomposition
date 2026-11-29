@@ -5,6 +5,8 @@
 
 #include "implementations/BendersBase.h"
 #include "implementations/BendersSequential.h"
+#include "plugin/Benders_MICRO_ITERS.h"
+#include "plugin/NoOperationPlugin.h"
 #include "utilities/mpi_utilities/SequentialCommunicationStrategy.h"
 #include "test_utils/LoggerStub.h"
 #include "test_utils/WriterStub.h"
@@ -16,8 +18,10 @@ namespace
 class TestableBenders: public BendersBase
 {
 public:
-    explicit TestableBenders(const BendersBaseOptions& options):
+    explicit TestableBenders(const BendersBaseOptions& options,
+                             const CouplingMap& coupling_map = {{"master", {}}}):
         BendersBase(options,
+                    coupling_map,
                     std::make_shared<Benders::Test::LoggerNOOPStub>(),
                     std::make_shared<Benders::Test::WriterNOOPStub>(),
                     std::make_shared<MathLoggerDriver>(),
@@ -65,6 +69,11 @@ public:
     void SetProblemToId(const VariableMap& problem_to_id)
     {
         _problem_to_id = problem_to_id;
+    }
+
+    [[nodiscard]] const std::shared_ptr<BendersPlugin>& Plugin() const
+    {
+        return benders_plugin_;
     }
 
     using BendersBase::check_status;
@@ -397,30 +406,42 @@ TEST_F(BendersBaseTest, GetSubCutTolerance_ScaledByWeight)
 }
 
 // ---------------------------------------------------------------
-// set_input_map
+// Coupling map and plugin, set at construction
 // ---------------------------------------------------------------
 
-TEST_F(BendersBaseTest, SetInputMap_SplitsMasterFromSubproblems)
+TEST_F(BendersBaseTest, Constructor_SplitsMasterFromSubproblems)
 {
     const CouplingMap coupling = {{"master", {{"x", 0}, {"y", 1}}},
                                   {"sub_a", {{"x", 3}}},
                                   {"sub_b", {{"y", 2}}}};
 
-    benders_->set_input_map(coupling);
+    TestableBenders benders(options_, coupling);
 
-    EXPECT_EQ(benders_->Data().control.nsubproblem, 2);
-    EXPECT_EQ(benders_->MasterVariables(), (VariableMap{{"x", 0}, {"y", 1}}));
-    EXPECT_EQ(benders_->Coupling().size(), 2u);
-    EXPECT_FALSE(benders_->Coupling().contains("master"));
+    EXPECT_EQ(benders.Data().control.nsubproblem, 2);
+    EXPECT_EQ(benders.MasterVariables(), (VariableMap{{"x", 0}, {"y", 1}}));
+    EXPECT_EQ(benders.Coupling().size(), 2u);
+    EXPECT_FALSE(benders.Coupling().contains("master"));
 }
 
-TEST_F(BendersBaseTest, SetInputMap_MissingMasterThrowsAndLeavesStateUnchanged)
+TEST_F(BendersBaseTest, Constructor_MissingMasterThrows)
 {
     const CouplingMap coupling = {{"sub_a", {{"x", 3}}}};
 
-    EXPECT_THROW(benders_->set_input_map(coupling), std::invalid_argument);
-    EXPECT_TRUE(benders_->Coupling().empty());
-    EXPECT_EQ(benders_->Data().control.nsubproblem, 0);
+    EXPECT_THROW(TestableBenders(options_, coupling), std::invalid_argument);
+}
+
+TEST_F(BendersBaseTest, Constructor_WithoutMicroIterationsBuildsNoOperationPlugin)
+{
+    EXPECT_NE(std::dynamic_pointer_cast<NoOperationPlugin>(benders_->Plugin()), nullptr);
+}
+
+// Benders_MICRO_ITERS reads its inputs from INPUTROOT, which has none here
+TEST_F(BendersBaseTest, Constructor_WithMicroIterationsBuildsMicroIterationsPlugin)
+{
+    options_.MICRO_ITERATIONS = true;
+    options_.INPUTROOT = "/does/not/exist";
+
+    EXPECT_THROW(TestableBenders{options_}, MicroIterationsPluginError);
 }
 
 // ---------------------------------------------------------------
@@ -490,6 +511,7 @@ TEST_F(BendersBaseTest, ResetSimplexIterationsBounds)
 TEST(BendersSequentialTest, UsesSequentialStrategy)
 {
     BendersSequential benders(DefaultOptions(),
+                              {{"master", {}}},
                               std::make_shared<Benders::Test::LoggerNOOPStub>(),
                               std::make_shared<Benders::Test::WriterNOOPStub>(),
                               std::make_shared<MathLoggerDriver>());

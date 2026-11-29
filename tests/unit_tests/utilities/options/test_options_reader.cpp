@@ -65,6 +65,7 @@ TEST(OptionsReaderTest, EmptyObjectGivesDefaults)
     EXPECT_DOUBLE_EQ(options.RELATIVE_GAP, defaults.RELATIVE_GAP);
     EXPECT_EQ(options.TRACE, defaults.TRACE);
     EXPECT_EQ(options.RESTART_MODE, defaults.RESTART_MODE);
+    EXPECT_FALSE(options.MICRO_ITERATIONS);
 }
 
 TEST(OptionsReaderTest, InputRootIsTheGivenFolder)
@@ -120,7 +121,8 @@ TEST(OptionsReaderTest, EveryKeyIsApplied)
         "JSON_FILE": "result.json",
         "LAST_ITERATION_JSON_FILE": "last.json",
         "LAST_MASTER_MPS": "last_master",
-        "LAST_MASTER_BASIS": "last_basis"
+        "LAST_MASTER_BASIS": "last_basis",
+        "MICRO_ITERATIONS": true
     })");
 
     EXPECT_TRUE(warnings.empty());
@@ -150,6 +152,7 @@ TEST(OptionsReaderTest, EveryKeyIsApplied)
     EXPECT_EQ(o.LAST_ITERATION_JSON_FILE, "last.json");
     EXPECT_EQ(o.LAST_MASTER_MPS, "last_master");
     EXPECT_EQ(o.LAST_MASTER_BASIS, "last_basis");
+    EXPECT_TRUE(o.MICRO_ITERATIONS);
 }
 
 TEST(OptionsReaderTest, BooleanAcceptsZeroAndOne)

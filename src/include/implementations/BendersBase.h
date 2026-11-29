@@ -7,6 +7,7 @@
 
 #include "benders_managers/BendersMasterManager.h"
 #include "benders_managers/BendersOutputManager.h"
+#include "plugin/BendersPlugin.h"
 #include "utilities/mpi_utilities/ICommunicationStrategy.h"
 #include "utilities/output/BendersMathLogger.h"
 #include "utilities/common/BendersStructsDatas.h"
@@ -19,14 +20,22 @@
  * \class BendersBase
  * \brief Algorithm-level state and logic shared by every Benders implementation
  *
- * Minimal port of xpansion's BendersBase: no plugin, no outer loop. Derived classes own the
+ * Minimal port of xpansion's BendersBase, without outer loop. Derived classes own the
  * subproblems and cuts managers and implement Run() / launch().
+ *
+ * The plugin is built here, from the options: Benders_MICRO_ITERS when MICRO_ITERATIONS is
+ * set, NoOperationPlugin otherwise.
  */
 class BendersBase
 {
 public:
     virtual ~BendersBase() = default;
+    /**
+     * @throws std::invalid_argument if the coupling map has no entry for MASTER_NAME
+     * @throws MicroIterationsPluginError if MICRO_ITERATIONS is set and its inputs are invalid
+     */
     BendersBase(BendersBaseOptions options,
+                const CouplingMap& coupling_map,
                 Logger logger,
                 std::shared_ptr<Output::OutputWriter> writer,
                 std::shared_ptr<MathLoggerDriver> mathLoggerDriver,
@@ -43,10 +52,6 @@ public:
     virtual void free() = 0;
 
     void set_solver_log_file(const std::filesystem::path& log_file);
-    /**
-     * @throws std::invalid_argument if the coupling map has no entry for MASTER_NAME
-     */
-    void set_input_map(const CouplingMap& coupling_map);
     [[nodiscard]] double execution_time() const;
     [[nodiscard]] WorkerMasterData BestIterationWorkerMaster() const;
     [[nodiscard]] CurrentIterationData GetCurrentIterationData() const;
@@ -95,6 +100,7 @@ protected:
     BendersBaseOptions _options;
     std::filesystem::path solver_log_file_;
     BendersOutputManager output_manager_;
+    std::shared_ptr<BendersPlugin> benders_plugin_;
 
     void check_status(const SubProblemDataMap& subproblem_data_map) const;
 
@@ -150,6 +156,7 @@ protected:
     [[nodiscard]] std::map<int, double> GetSubCutTolerance() const;
 
 private:
+    void set_input_map(const CouplingMap& coupling_map);
     [[nodiscard]] VariableMap get_master_variable_map(const CouplingMap& input_map) const;
 
     void FillWorkerMasterData(WorkerMasterData& data) const;

@@ -6,10 +6,12 @@
 #include "utilities/helpers/Timer.h"
 
 BendersSequential::BendersSequential(const BendersBaseOptions& options,
+                                     const CouplingMap& coupling_map,
                                      Logger logger,
                                      std::shared_ptr<Output::OutputWriter> writer,
                                      std::shared_ptr<MathLoggerDriver> mathLoggerDriver):
     BendersBase(options,
+                coupling_map,
                 std::move(logger),
                 std::move(writer),
                 std::move(mathLoggerDriver),
@@ -31,7 +33,8 @@ void BendersSequential::InitializeProblems()
       output_manager_.GetLogger(),
       solver_log_file_,
       output_manager_.GetWriter(),
-      coupling_map_);
+      coupling_map_,
+      benders_plugin_);
     subproblems_manager_->MatchProblemToId();
     _problem_to_id = subproblems_manager_->GetProblemToId();
 
@@ -113,7 +116,8 @@ void BendersSequential::Run()
 
     while (!_data.control.stop)
     {
-        // TODO(micro-iterations): plugin OnBendersIterationStart hook goes here
+        benders_plugin_->OnBendersIterationStart();
+
         Timer timer_master;
         ++_data.control.it;
 
@@ -126,9 +130,12 @@ void BendersSequential::Run()
 
         logger->log_at_initialization(_data.control.it
                                       + output_manager_.GetNumIterationsBeforeRestart());
+        benders_plugin_->OnBendersMasterResolutionStart();
         logger->display_message("\tSolving master...");
         get_master_value();
         logger->log_master_solving_duration(_data.master.timer_master);
+
+        benders_plugin_->OnBendersMasterResolutionEnd(_data.solution.x_out, _data.control.it);
 
         cuts_manager_->ComputeXCut(_data,
                                    _options.SEPARATION_PARAM,
@@ -152,6 +159,8 @@ void BendersSequential::Run()
         _data.control.iteration_time += _data.control.benders_time;
         _data.control.stop = ShouldBendersStop();
         output_manager_.SaveCurrentBendersData(LastIterationFile(), _options.TRACE);
+
+        benders_plugin_->OnBendersIterationEnd();
     }
     output_manager_.CloseCsvFile();
     output_manager_.EndWritingInOutputFile(_data.control.benders_time);
@@ -167,6 +176,10 @@ void BendersSequential::launch()
 
     InitializeProblems();
 
+    benders_plugin_->OnBendersStart(subproblems_manager_->GetSubProblemMap(),
+                                    _options,
+                                    solver_log_file_);
+
     logger->display_message("Running solver...");
     try
     {
@@ -179,6 +192,8 @@ void BendersSequential::launch()
         std::string error = "Exception raised : " + std::string(ex.what());
         logger->display_message(error);
     }
+
+    benders_plugin_->OnBendersEnd();
 
     post_run_actions();
     free();

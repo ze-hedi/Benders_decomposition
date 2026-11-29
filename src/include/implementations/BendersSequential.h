@@ -15,6 +15,7 @@ class BendersSequential: public BendersBase
 {
 public:
     BendersSequential(const BendersBaseOptions& options,
+                      const CouplingMap& coupling_map,
                       Logger logger,
                       std::shared_ptr<Output::OutputWriter> writer,
                       std::shared_ptr<MathLoggerDriver> mathLoggerDriver);

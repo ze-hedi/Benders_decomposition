@@ -63,12 +63,11 @@ std::unique_ptr<BendersSequential> BuildBendersSequential(const BendersOptionsMa
         logger->display_message(warning);
     }
 
-    auto benders = std::make_unique<BendersSequential>(options,
-                                                       logger,
-                                                       BuildWriter(options),
-                                                       BuildMathLogger(options));
-    benders->set_input_map(manager.Coupling());
-    return benders;
+    return std::make_unique<BendersSequential>(options,
+                                               manager.Coupling(),
+                                               logger,
+                                               BuildWriter(options),
+                                               BuildMathLogger(options));
 }
 
 std::unique_ptr<BendersMpi> BuildBendersMpi(const BendersOptionsManager& manager,
@@ -98,12 +97,11 @@ std::unique_ptr<BendersMpi> BuildBendersMpi(const BendersOptionsManager& manager
         math_logger = std::make_shared<MathLoggerDriver>();
     }
 
-    auto benders = std::make_unique<BendersMpi>(options,
-                                                logger,
-                                                writer,
-                                                std::move(world),
-                                                math_logger);
-    benders->set_input_map(manager.Coupling());
-    return benders;
+    return std::make_unique<BendersMpi>(options,
+                                        manager.Coupling(),
+                                        logger,
+                                        writer,
+                                        std::move(world),
+                                        math_logger);
 }
 } // namespace BendersBuilders

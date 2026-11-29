@@ -1,5 +1,10 @@
 #pragma once
 
+namespace boost::mpi
+{
+class communicator;
+} // namespace boost::mpi
+
 /**
  * @brief Strategy interface for communication operations in Benders decomposition.
  *
@@ -32,4 +37,10 @@ public:
     /// Broadcast a boolean value from the master process (rank 0) to all
     /// other processes. No-op for sequential (single process).
     virtual void BroadcastBool(bool& value) const = 0;
+
+    /// MPI communicator given to the micro-iterations plugin library, nullptr for sequential
+    [[nodiscard]] virtual boost::mpi::communicator* Communicator()
+    {
+        return nullptr;
+    }
 };

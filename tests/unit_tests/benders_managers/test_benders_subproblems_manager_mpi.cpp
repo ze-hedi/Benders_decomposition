@@ -16,6 +16,7 @@
 
 #include "benders_managers/BendersSubProblemsManagerMpi.hxx"
 #include "gtest/gtest.h"
+#include "plugin/NoOperationPlugin.h"
 #include "test_utils/LoggerStub.h"
 #include "test_utils/WriterStub.h"
 
@@ -52,6 +53,8 @@ protected:
         fs::remove_all(input_dir_, ec);
     }
 
+    const std::shared_ptr<BendersPlugin> plugin_ = std::make_shared<NoOperationPlugin>();
+
     std::unique_ptr<BendersSubProblemsManagerMpi> make_manager()
     {
         return std::make_unique<BendersSubProblemsManagerMpi>(data_,
@@ -59,7 +62,8 @@ protected:
                                                               logger_,
                                                               "",
                                                               writer_,
-                                                              coupling_);
+                                                              coupling_,
+                                                              plugin_);
     }
 
     inline static int counter_ = 0;
@@ -110,7 +114,8 @@ TEST_F(BendersSubProblemsManagerMpiTest, AllRanks_CoverEverySubproblemOnce)
     for (int rank = 0; rank < world_size; ++rank)
     {
         CouplingMap coupling = coupling_;
-        BendersSubProblemsManagerMpi manager(data_, options_, logger_, "", writer_, coupling);
+        BendersSubProblemsManagerMpi
+          manager(data_, options_, logger_, "", writer_, coupling, plugin_);
         for (const auto& [name, owner]: manager.DistributeSubproblems(rank, world_size))
         {
             EXPECT_EQ(owner, rank);

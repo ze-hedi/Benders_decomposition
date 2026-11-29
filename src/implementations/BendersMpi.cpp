@@ -5,11 +5,13 @@
 #include "utilities/helpers/Timer.h"
 
 BendersMpi::BendersMpi(const BendersBaseOptions& options,
+                       const CouplingMap& coupling_map,
                        Logger logger,
                        std::shared_ptr<Output::OutputWriter> writer,
                        mpi::communicator world,
                        std::shared_ptr<MathLoggerDriver> mathLoggerDriver):
     BendersMpi(options,
+               coupling_map,
                std::move(logger),
                std::move(writer),
                std::make_shared<MpiCommunicationStrategy>(std::move(world)),
@@ -18,11 +20,13 @@ BendersMpi::BendersMpi(const BendersBaseOptions& options,
 }
 
 BendersMpi::BendersMpi(const BendersBaseOptions& options,
+                       const CouplingMap& coupling_map,
                        Logger logger,
                        std::shared_ptr<Output::OutputWriter> writer,
                        std::shared_ptr<MpiCommunicationStrategy> communication,
                        std::shared_ptr<MathLoggerDriver> mathLoggerDriver):
     BendersBase(options,
+                coupling_map,
                 std::move(logger),
                 std::move(writer),
                 std::move(mathLoggerDriver),
@@ -47,7 +51,8 @@ void BendersMpi::InitializeProblems()
       output_manager_.GetLogger(),
       solver_log_file_,
       output_manager_.GetWriter(),
-      coupling_map_);
+      coupling_map_,
+      benders_plugin_);
     // Ids come from the whole coupling map, before the distribution trims it in
     // PER_SUB mode
     subproblems_manager_->MatchProblemToId();
@@ -140,6 +145,8 @@ void BendersMpi::step_1_solve_master()
     {
         return;
     }
+
+    benders_plugin_->OnBendersMasterResolutionEnd(_data.solution.x_out, _data.control.it);
 
     success = 1;
     try
@@ -298,8 +305,12 @@ void BendersMpi::Run()
 
     while (!_data.control.stop)
     {
+        benders_plugin_->OnBendersIterationStart();
+
         ++_data.control.it;
         ResetSimplexIterationsBounds();
+
+        benders_plugin_->OnBendersMasterResolutionStart();
 
         step_1_solve_master();
 
@@ -322,6 +333,8 @@ void BendersMpi::Run()
             output_manager_.MathLoggerPrint();
             output_manager_.SaveCurrentBendersData(LastIterationFile(), _options.TRACE);
         }
+
+        benders_plugin_->OnBendersIterationEnd();
     }
     if (communication_->IsMaster())
     {
@@ -347,9 +360,15 @@ void BendersMpi::launch()
     InitializeProblems();
     communication_->Barrier();
 
+    benders_plugin_->OnBendersStart(subproblems_manager_->GetSubProblemMap(),
+                                    _options,
+                                    solver_log_file_);
+
     logger->display_message("Running solver...");
     Run();
     communication_->Barrier();
+
+    benders_plugin_->OnBendersEnd();
     if (!exception_raised_)
     {
         logger->display_message(BendersName() + " solver terminated.");

@@ -16,7 +16,6 @@ using Setter = std::function<void(const Json::Value&, BendersBaseOptions&)>;
 // Keys of xpansion's options file that this port does not use: accepted and ignored
 const std::set<std::string> LEGACY_KEYS = {"INPUTROOT",
                                            "STRUCTURE_FILE",
-                                           "MICRO_ITERATIONS",
                                            "BATCH_SIZE",
                                            "AREA_FILE",
                                            "PROBLEM_FORMAT",
@@ -282,6 +281,10 @@ std::map<std::string, Setter> BuildSetters()
                 Fail("SLAVE_WEIGHT_VALUE", "must be > 0");
             }
         });
+
+    // Micro-iterations plugin
+    add("MICRO_ITERATIONS",
+        Field_("MICRO_ITERATIONS", &BendersBaseOptions::MICRO_ITERATIONS, ReadBool));
 
     // Restart
     add("RESTART_MODE",

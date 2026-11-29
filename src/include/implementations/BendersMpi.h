@@ -16,7 +16,7 @@
  *
  * Rank 0 owns the master: it solves it, builds the cuts and decides when to
  * stop. Every rank, rank 0 included, solves the subproblems dealt to it. Port
- * of xpansion's BendersMpi without plugin, outer loop or criterion computation.
+ * of xpansion's BendersMpi without outer loop or criterion computation.
  *
  * Every public method is collective: all processes must call it.
  */
@@ -24,6 +24,7 @@ class BendersMpi: public BendersBase
 {
 public:
     BendersMpi(const BendersBaseOptions& options,
+               const CouplingMap& coupling_map,
                Logger logger,
                std::shared_ptr<Output::OutputWriter> writer,
                mpi::communicator world,
@@ -46,6 +47,7 @@ protected:
 
 private:
     BendersMpi(const BendersBaseOptions& options,
+               const CouplingMap& coupling_map,
                Logger logger,
                std::shared_ptr<Output::OutputWriter> writer,
                std::shared_ptr<MpiCommunicationStrategy> communication,

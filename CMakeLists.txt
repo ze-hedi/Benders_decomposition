@@ -59,7 +59,7 @@ add_library(benders_managers
     src/utilities/input/LastIterationReader.cpp
     src/utilities/output/LastIterationWriter.cpp
     src/utilities/benders_managers_utilities/SubproblemBasisCache.cpp)
-target_link_libraries(benders_managers PUBLIC linear_solvers interfaces output jsoncpp_static)
+target_link_libraries(benders_managers PUBLIC linear_solvers interfaces output plugins jsoncpp_static)
 
 add_library(plugins
     src/plugin/BendersPluginFactory.cpp

@@ -7,7 +7,7 @@ start. It is a header-only CRTP base with a sequential and an MPI derived class.
 **Main code:** `src/include/benders_managers/BendersSubProblemsManager.hxx`, `src/include/benders_managers/BendersSubProblemsManagerSequential.hxx`, `src/include/benders_managers/BendersSubProblemsManagerMpi.hxx`
 
 **Parent:** [Benders managers](index.md)
-**Related:** [Subproblem solver](../solvers/subproblem-solver.md), [Basis cache](../utilities/basis-cache.md), [Benders sequential](../implementations/benders-sequential.md), [Benders MPI](../implementations/benders-mpi.md)
+**Related:** [Subproblem solver](../solvers/subproblem-solver.md), [Basis cache](../utilities/basis-cache.md), [Benders sequential](../implementations/benders-sequential.md), [Benders MPI](../implementations/benders-mpi.md), [Plugin interface](../plugin/plugin-interface.md)
 
 ## Purpose
 
@@ -19,8 +19,9 @@ policy, the default hooks, and (for MPI) the subproblem distribution.
 
 ### Construction
 
-The constructor stores the coupling map, iteration data, options, logger, log file, and writer.
-It rejects the unsupported `CacheProblems::COMPACT` mode.
+The constructor stores the coupling map, iteration data, options, logger, log file, writer,
+and the `BendersPlugin` shared by the whole run. It rejects the unsupported
+`CacheProblems::COMPACT` mode.
 
 ### Dispatching by cache mode
 
@@ -40,10 +41,18 @@ Both paths run `SolveSubproblem()` per subproblem and collect the results into t
 `SolveSubproblem()`:
 
 1. Fixes the linking variables to `data_.solution.x_cut`.
-2. Runs an optional post-reset hook (used by the cache path to restore a basis).
-3. Solves with `worker->solve()`. Subproblems are LPs, checked by `SubproblemSolver`.
-4. On a non-optimal status, writes the subproblem to an error MPS, records it, and throws.
+2. Calls `plugin_->OnBendersSubResolutionStart(worker, name)`.
+3. Runs the optional post-reset hook (used by the cache path to restore a basis), but only when
+   `plugin_->ShouldRestoreSubproblemBasis()` allows it.
+4. Solves. Without micro-iterations this is one `SolveAndCheckStatus()`: `worker->solve()`,
+   and on a non-optimal status the subproblem is written to an error MPS, recorded, and an
+   exception thrown (subproblems are LPs, checked by `SubproblemSolver`). With
+   `MICRO_ITERATIONS`, the solve is wrapped in a micro-iteration loop: the plugin's
+   `OnBendersMicroIterationStart` runs once, then each solve is followed by
+   `OnBendersMicroIterationEnd`, and the loop repeats while the plugin sets `added_rows`
+   (see [Micro-iterations](../plugin/micro-iterations.md)).
 5. Reads the cost, subgradient, simplex iterations, and solve time.
+6. Calls `plugin_->OnBendersSubResolutionEnd()`.
 
 ### Parallelism
 
@@ -52,6 +61,10 @@ Both paths run `SolveSubproblem()` per subproblem and collect the results into t
 protects the shared result map, and the first exception is rethrown after the loop.
 `BendersSubProblemsManagerMpi` sets it to `std::execution::seq`: each process solves its own
 subproblems one after the other, because the parallelism comes from the processes.
+
+When `MICRO_ITERATIONS` is set, `ForEachSubproblem()` always uses `std::execution::seq`,
+because the plugin hooks mutate state shared between subproblems and call into a dynamically
+loaded library, none of which is guaranteed to be thread-safe.
 
 ### Solver creation and weights
 

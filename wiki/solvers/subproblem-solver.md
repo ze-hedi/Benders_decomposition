@@ -7,7 +7,7 @@ reduced costs as the subgradient.
 **Main code:** `src/include/solvers/SubproblemSolver.h`, `src/solvers/SubproblemSolver.cpp`
 
 **Parent:** [Solvers](index.md)
-**Related:** [Solver base](solver.md), [Cut building](cut-building.md), [Subproblems manager](../benders-managers/subproblems-manager.md)
+**Related:** [Solver base](solver.md), [Cut building](cut-building.md), [Subproblems manager](../benders-managers/subproblems-manager.md), [Subproblem constraints](../plugin/subproblem-constraints.md)
 
 ## Purpose
 
@@ -40,6 +40,15 @@ when there is none), and `set_basis()` stores it as the warm start for the next 
 `simplex_iterations()` returns the iteration count of the last solve, and `get_col_names()`
 lists the column names (used for the variable-indices callback).
 
+### Row operations (micro-iterations)
+
+`SubproblemSolver` also exposes the row operations the
+[micro-iterations plugin](../plugin/micro-iterations.md) needs, with the names and behavior of
+xpansion's `SubproblemWorker`: `get_solution()` (column values of the last solve),
+`get_variable_index()`, `delete_rows(start_pos)`, `get_problem_row_num()`, and
+`AddRow(SolverRepresentedRows)`. They are described in
+[Subproblem constraints](../plugin/subproblem-constraints.md).
+
 ## Key components
 
 | Name | Location | Role |
@@ -49,6 +58,7 @@ lists the column names (used for the variable-indices callback).
 | `subgradient()` | `SubproblemSolver.cpp` | Linking-variable reduced costs |
 | `fix_linking_variables()` | `SubproblemSolver.cpp` | Fixes the linking variables to `x_cut` |
 | `get_basis()` / `set_basis()` | `SubproblemSolver.cpp` | Warm-start basis exchange |
+| `AddRow()` / `delete_rows()` | `SubproblemSolver.cpp` | Row add/delete for micro-iterations |
 | `SubproblemSolverPtr` / `SubproblemsMapPtr` | `SubproblemSolver.h` | Shared-pointer aliases used by the managers |
 
 ## Edge cases and unusual behavior

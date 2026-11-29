@@ -23,6 +23,8 @@ interface. The files live under `utilities/mpi_utilities/`.
 - `IsMaster()` — true when `Rank() == 0`.
 - `Barrier()` — a synchronization point.
 - `BroadcastBool(bool&)` — broadcasts from the master (rank 0).
+- `Communicator()` — the `boost::mpi::communicator` given to the micro-iterations plugin
+  library; the default implementation returns nullptr (used by the sequential strategy).
 
 `SequentialCommunicationStrategy` returns rank `0` and world size `1`; `Barrier()` and
 `BroadcastBool()` are empty. `BendersSequential` passes
@@ -40,6 +42,7 @@ templated collectives used directly by `BendersMpi` and `BendersCutsManagerMpi`:
 - `AllReduce(in, out, op)` — combine with the result on every rank (used for the failure
   agreement).
 - `World()` — the underlying communicator, for collectives the interface does not cover.
+- `Communicator()` — overrides the interface default to return `&world_`.
 
 `utilities/mpi_utilities/CommonMpi.h` is the single include for MPI code: Boost.MPI plus the
 Boost.Serialization headers that make `Point`, `SubProblemDataMap`, and

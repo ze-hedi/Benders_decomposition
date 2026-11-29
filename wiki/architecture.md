@@ -4,7 +4,7 @@
 responsibility on top of the one below: the MathOpt binding, the per-problem solvers, the
 coordination managers, and the algorithm implementations.
 
-**Main code:** `src/solvers/LinearSolvers.cpp`, `src/solvers/Solver.cpp`, `src/solvers/MasterSolver.cpp`, `src/solvers/SubproblemSolver.cpp`, `src/benders_managers/BendersMasterManager.cpp`, `src/implementations/BendersBase.cpp`, `src/implementations/BendersSequential.cpp`, `src/implementations/BendersMpi.cpp`, `src/utilities/input/BendersBuilder.cpp`, `src/utilities/options/OptionsReader.cpp`
+**Main code:** `src/solvers/LinearSolvers.cpp`, `src/solvers/Solver.cpp`, `src/solvers/MasterSolver.cpp`, `src/solvers/SubproblemSolver.cpp`, `src/benders_managers/BendersMasterManager.cpp`, `src/implementations/BendersBase.cpp`, `src/implementations/BendersSequential.cpp`, `src/implementations/BendersMpi.cpp`, `src/utilities/input/BendersBuilder.cpp`, `src/utilities/options/OptionsReader.cpp`, `src/plugin/BendersPluginFactory.cpp`, `src/plugin/Benders_MICRO_ITERS.cpp`
 
 **Parent:** [Entry](entry.md)
 **Related:** [Glossary](glossary.md), [Configuration](configuration.md)
@@ -22,6 +22,7 @@ From bottom to top:
 
 ```text
 implementations/      BendersBase, BendersSequential, BendersMpi  (algorithm loop)
+       |              plugin/ hooks into the loop (BendersPlugin)
        |
 benders_managers/     master, cuts, subproblems, output managers (coordination)
        |
@@ -45,6 +46,9 @@ Each layer's job:
 3. **`implementations/`** — `BendersBase` holds the shared algorithm state and loop helpers;
    `BendersSequential` (one process) and `BendersMpi` (subproblems spread over MPI ranks) fill
    in the concrete managers and the run loop.
+3b. **`plugin/`** — the `BendersPlugin` callback interface and its two implementations. It sits
+   beside the implementations layer: `BendersBase` builds the plugin and the managers call its
+   hooks. See [Plugin](plugin/index.md).
 4. **`utilities/`** — shared structs and types (`common/`), the study-folder readers
    (`options/`), the run builder and resume reader (`input/`), the writers and math logger
    (`output/`), the loggers (`logger/`, `interfaces/`), the basis cache
@@ -84,12 +88,15 @@ stale handle elsewhere.
   basis. See [Configuration](configuration.md).
 - **Two cache modes.** Subproblems are either kept in memory (`NO_CACHE`) or rebuilt from disk
   each iteration (`PER_SUB`) with a stored basis as a warm start. The compact mode is rejected.
-- **No plugin and no micro-iterations.** These xpansion features are intentionally absent.
+- **An optional plugin.** `BendersBase` always owns a `BendersPlugin` whose hooks fire at fixed
+  points of the loop: empty `NoOperationPlugin` by default, `Benders_MICRO_ITERS` when
+  `MICRO_ITERATIONS` is set (it loads a user-provided dynamic library that adds constraints to
+  subproblems). See [Plugin](plugin/index.md).
 - **Study-folder input and a real entry point.** `BendersOptionsManager` and the readers in
   `utilities/options/` read `options.json`, `structure.txt`, and an optional weights file;
   `BendersBuilders` assembles the driver chosen by `ALGORITHM`, and `src/main.cpp` launches it
   (an MPI run is started with `mpiexec`).
 - **MPI over Boost.MPI.** `MpiCommunicationStrategy` wraps a `boost::mpi::communicator`, and
   `PlainData::SubProblemData` has a Boost.Serialization hook so subproblem results can be
-  gathered on rank 0. `BendersMpi` is a port of xpansion's `BendersMpi` without plugin, outer
-  loop, or criterion computation.
+  gathered on rank 0. `BendersMpi` is a port of xpansion's `BendersMpi` without outer
+  loop or criterion computation.

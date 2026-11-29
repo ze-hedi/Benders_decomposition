@@ -66,6 +66,7 @@ cases.
 | `TRACE` | `true` | Write the CSV iteration trace |
 | `BOUND_ALPHA` | `true` | Fix the global alpha upper bound to the best upper bound before solving |
 | `CACHE_PROBLEMS` | `NO_CACHE` | `NO_CACHE` or `PER_SUB`; `COMPACT` is rejected |
+| `MICRO_ITERATIONS` | `false` | Enables the micro-iterations plugin; see [Micro-iterations](plugin/micro-iterations.md) |
 | `MASTER_FORMULATION` | `INTEGER` | `INTEGER` or `RELAXED` |
 | `ALGORITHM` | `SEQUENTIAL` | `SEQUENTIAL` (one process) or `MPI` (subproblems spread over MPI ranks) |
 | `CSV_NAME` | `"benders_output_trace"` | CSV trace file name |
@@ -116,5 +117,6 @@ See [Options readers](utilities/options-readers.md) for the full validation rule
 - The subproblem weight constants `SUBPROBLEM_WEIGHT_CST_STR` (`"CONSTANT"`) and
   `SUBPROBLEM_WEIGHT_UNIFORM_CST_STR` (`"UNIFORM"`).
 
-`ProblemFormat`, `ExternalLoopOptions`, `MICRO_ITERATIONS`, `STRUCTURE_FILE`, `AREA_FILE`, and
-`BATCH_SIZE` were removed from the option structs in the study-folder rework.
+`ProblemFormat`, `ExternalLoopOptions`, `STRUCTURE_FILE`, `AREA_FILE`, and
+`BATCH_SIZE` were removed from the option structs in the study-folder rework. `MICRO_ITERATIONS`
+was removed at the same time and later re-added as a real option when the plugin was ported.

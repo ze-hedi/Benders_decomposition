@@ -47,7 +47,13 @@ again, until the gap between a lower bound and an upper bound is small enough.
   (`ALGORITHM = SEQUENTIAL`) or `BendersMpi` over MPI ranks (`ALGORITHM = MPI`). See
   [Implementations](implementations/index.md).
 - **Warm start** — starting a solve from a previously saved basis, done for recreated
-  subproblems via `SubproblemBasisCache`.
+  subproblems via `SubproblemBasisCache`. In the micro-iterations plugin, "warm start" instead
+  means keeping the constraints added by micro-iterations across Benders iterations.
+- **Plugin** — a `BendersPlugin` implementation whose hooks fire at fixed points of the
+  algorithm loop; `NoOperationPlugin` by default. See [Plugin](plugin/index.md).
+- **Micro-iteration** — one solve of a subproblem inside a single subproblem resolution, when
+  the micro-iterations plugin adds constraints and re-solves. See
+  [Micro-iterations](plugin/micro-iterations.md).
 
 ## Solver terms
 

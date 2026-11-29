@@ -36,15 +36,17 @@ set, because `launch()` logs the error and still writes the outputs instead of t
 1. Creates the `OUTPUTROOT` directory.
 2. Builds a logger that fans out to `std::cout` and `OUTPUTROOT/reportbenders.txt`.
 3. Logs every warning recorded by the options manager.
-4. Builds a `BendersSequential` with the parsed options, the logger, a JSON writer to
-   `OUTPUTROOT/JSON_FILE` (starting from the existing file content when resuming), and a math
-   logger to `OUTPUTROOT/benders_solver.log`, plus the console when `LOG_LEVEL > 0`.
-5. Calls `set_input_map(manager.Coupling())` so the master variable map is derived from the
-   structure file.
+4. Builds a `BendersSequential` with the parsed options, the coupling map, the logger, a JSON
+   writer to `OUTPUTROOT/JSON_FILE` (starting from the existing file content when resuming),
+   and a math logger to `OUTPUTROOT/benders_solver.log`, plus the console when
+   `LOG_LEVEL > 0`. The coupling map goes to `BendersBase`'s constructor, which derives the
+   master variable map and builds the plugin (see [Benders base](benders-base.md) and
+   [Plugin interface](../plugin/plugin-interface.md)).
 
 ### `BuildBendersMpi`
 
-Collective: every rank must call it. Rank 0 gets the same outputs as
+Collective: every rank must call it. The coupling map is passed to the `BendersMpi`
+constructor the same way. Rank 0 gets the same outputs as
 `BuildBendersSequential`; the other ranks get no-op logger and writer, so the ranks never share
 the output files.
 

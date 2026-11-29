@@ -1,7 +1,7 @@
 # Benders decomposition wiki
 
-**Commit:** 6f56e6a
-**Last updated:** 2026-11-27
+**Commit:** cdcd16b
+**Last updated:** 2026-11-29
 
 ## Overview
 
@@ -19,7 +19,9 @@ algorithm in a single process, and `BendersMpi`, which spreads the subproblems o
 while rank 0 owns the master. A study-folder input layer (`BendersOptionsManager` and the
 options readers) plus a builder (`BendersBuilder`) assemble the run from `options.json` and
 `structure.txt`; the entry point picks the driver with the `ALGORITHM` option and launches it
-(an MPI run is started with `mpiexec`). Supporting code (logging, JSON output, resume/restart
+(an MPI run is started with `mpiexec`). A plugin layer (`src/plugin`) ports xpansion's Benders
+callbacks: an empty plugin by default, or the micro-iterations plugin when `MICRO_ITERATIONS`
+is set. Supporting code (logging, JSON output, resume/restart
 persistence, basis warm starts) lives under `src/utilities`.
 
 ## Main flow
@@ -60,6 +62,7 @@ in the MPI run they are split over ranks):
 | [Solvers](solvers/index.md) | `SolverMathOpt`, the `Solver` hierarchy, and cut building | You work on how a problem is loaded, solved, or modified, or on the OR-Tools binding |
 | [Implementations](implementations/index.md) | `BendersBase`, `BendersSequential`, `BendersMpi`, communication strategy | You work on the algorithm loop or add a new implementation |
 | [Benders managers](benders-managers/index.md) | Master, cuts, subproblems, and output managers | You work on coordination between master and subproblems |
+| [Plugin](plugin/index.md) | The Benders plugin hooks and the micro-iterations plugin | You enable `MICRO_ITERATIONS`, add a plugin, or work on subproblem row additions |
 | [Utilities](utilities/index.md) | Data structures, logging, output, persistence, basis cache | You work on I/O, logging, resume/restart, or shared structs |
 
 ## Where to start
@@ -70,3 +73,4 @@ in the MPI run they are split over ranks):
 - To change what a setting does, read [Configuration](configuration.md).
 - To understand how output files are produced, read [Output manager](benders-managers/output-manager.md).
 - To understand how a study folder is read, read [Options readers](utilities/options-readers.md).
+- To enable or change micro-iterations, read [Micro-iterations](plugin/micro-iterations.md).

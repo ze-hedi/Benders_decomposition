@@ -7,7 +7,7 @@ master/subproblem loop.
 **Main code:** `src/include/implementations/BendersSequential.h`, `src/implementations/BendersSequential.cpp`
 
 **Parent:** [Implementations](index.md)
-**Related:** [Benders base](benders-base.md), [Cuts manager](../benders-managers/cuts-manager.md), [Subproblems manager](../benders-managers/subproblems-manager.md)
+**Related:** [Benders base](benders-base.md), [Cuts manager](../benders-managers/cuts-manager.md), [Subproblems manager](../benders-managers/subproblems-manager.md), [Plugin interface](../plugin/plugin-interface.md)
 
 ## Purpose
 
@@ -18,15 +18,16 @@ This is the only complete algorithm implementation in the project. It wires the 
 
 ### Construction
 
-The constructor passes a `SequentialCommunicationStrategy` to `BendersBase` and creates
-`cuts_manager_` (a `BendersCutsManagerSequential`). The subproblems manager is built later in
+The constructor takes the coupling map and passes it with a
+`SequentialCommunicationStrategy` to `BendersBase`, which builds the plugin from it. It then
+creates `cuts_manager_` (a `BendersCutsManagerSequential`). The subproblems manager is built later in
 `InitializeProblems()`, because the solver log file is only known after `set_solver_log_file()`.
 
 ### Problem setup
 
 `InitializeProblems()`:
 
-1. Creates `BendersSubProblemsManagerSequential`.
+1. Creates `BendersSubProblemsManagerSequential`, passing it `benders_plugin_`.
 2. Calls `MatchProblemToId()` and reads back the problem-to-id map.
 3. Builds `subproblem_per_cut_indices`, grouping subproblems into `NB_CUTS_PER_ITER` aggregated
    cuts (one group per cut, sizes as even as possible).
@@ -52,7 +53,8 @@ The constructor passes a `SequentialCommunicationStrategy` to `BendersBase` and 
 ```text
 PreRunInitialization()
 loop while !stop:
-    solve master                       (get_master_value)
+    plugin->OnBendersIterationStart()
+    solve master                       (get_master_value; plugin master hooks around it)
     compute x_cut                      (ComputeXCut)
     solve subproblems and build cuts   (BuildCut)
     compute upper bound                (compute_ub)
@@ -60,11 +62,15 @@ loop while !stop:
     update trace and timings           (UpdateTrace)
     stop = ShouldBendersStop()
     save last iteration data           (SaveCurrentBendersData)
+    plugin->OnBendersIterationEnd()
 close CSV, write solution, write basis
 ```
 
 `launch()` wraps `Run()` in a try/catch, sets `exception_raised_` on failure, then always runs
-`post_run_actions()` and `free()`.
+`post_run_actions()` and `free()`. It calls `benders_plugin_->OnBendersStart()` after
+`InitializeProblems()` and `OnBendersEnd()` after the run. With the default
+`NoOperationPlugin` all of these hooks are empty; see
+[Plugin interface](../plugin/plugin-interface.md).
 
 ## Key components
 

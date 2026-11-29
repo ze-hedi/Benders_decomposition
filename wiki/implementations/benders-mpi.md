@@ -11,7 +11,7 @@ and builds the cuts; every rank, rank 0 included, solves the subproblems dealt t
 ## Purpose
 
 This is the multi-process implementation, selected by `ALGORITHM = MPI` and launched with
-`mpiexec`. It is a port of xpansion's `BendersMpi` without plugin, outer loop, or criterion
+`mpiexec`. It is a port of xpansion's `BendersMpi` without outer loop or criterion
 computation. Every public method is collective: all processes must call it.
 
 ## How it works

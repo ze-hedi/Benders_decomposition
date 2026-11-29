@@ -7,7 +7,7 @@ run loop.
 **Main code:** `src/include/implementations/BendersBase.h`, `src/implementations/BendersBase.cpp`
 
 **Parent:** [Implementations](index.md)
-**Related:** [Benders sequential](benders-sequential.md), [Data structures](../utilities/data-structures.md), [Master manager](../benders-managers/master-manager.md)
+**Related:** [Benders sequential](benders-sequential.md), [Plugin interface](../plugin/plugin-interface.md), [Data structures](../utilities/data-structures.md), [Master manager](../benders-managers/master-manager.md)
 
 ## Purpose
 
@@ -25,6 +25,14 @@ The constructor stores the options and builds `output_manager_`, which holds ref
 the object cannot be copied or moved (the copy/move operations are deleted). It also stores the
 communication strategy.
 
+The constructor then calls the private `set_input_map(coupling_map)` and builds `benders_plugin_`
+through `BendersPluginFactory`: `Benders_MICRO_ITERS` when `MICRO_ITERATIONS` is set,
+`NoOperationPlugin` otherwise. The factory receives the coupling map and the communication
+strategy's `Communicator()` (nullptr in sequential). See
+[Plugin interface](../plugin/plugin-interface.md). The constructor throws
+`std::invalid_argument` when the coupling map has no `MASTER_NAME` entry and
+`MicroIterationsPluginError` when micro-iterations inputs are invalid.
+
 The base owns `master_manager_` and `output_manager_`; the derived class owns the cuts and
 subproblems managers.
 
@@ -38,7 +46,8 @@ opens the CSV if tracing, and writes the math logger header.
 iteration counters, and costs to their starting values.
 
 `set_input_map()` derives the master variable map from the coupling map, records the number of
-subproblems (`total problems - 1`), and erases the master entry from `coupling_map_`.
+subproblems (`total problems - 1`), and erases the master entry from `coupling_map_`. It is
+private and called by the constructor.
 
 ### Master creation
 

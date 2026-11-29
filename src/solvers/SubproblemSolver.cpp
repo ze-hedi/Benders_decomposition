@@ -142,6 +142,76 @@ std::vector<std::string> SubproblemSolver::get_col_names() const
     return names;
 }
 
+std::vector<double> SubproblemSolver::get_solution() const
+{
+    const auto& result = last_result("get_solution");
+    std::vector<double> solution(_variables.size(), 0.0);
+    if (!result.has_primal_feasible_solution())
+    {
+        return solution;
+    }
+    const auto& values = result.variable_values();
+    for (size_t i = 0; i < _variables.size(); ++i)
+    {
+        const auto it = values.find(_variables[i]);
+        if (it != values.end())
+        {
+            solution[i] = it->second;
+        }
+    }
+    return solution;
+}
+
+int SubproblemSolver::get_variable_index(const std::string& variable_name)
+{
+    const auto it = std::ranges::find_if(_variables,
+                                         [&variable_name](const math_opt::Variable& var)
+                                         { return var.name() == variable_name; });
+    return it != _variables.end() ? static_cast<int>(it - _variables.begin()) : -1;
+}
+
+void SubproblemSolver::delete_rows(int start_pos)
+{
+    const int last = nrows() - 1;
+    solver_utils::check_range(start_pos, last, nrows(), "delete_rows");
+    for (int i = last; i >= start_pos; --i)
+    {
+        _model->DeleteLinearConstraint(_constraints[i]);
+    }
+    _constraints.erase(_constraints.begin() + start_pos, _constraints.end());
+}
+
+int SubproblemSolver::get_problem_row_num()
+{
+    return nrows();
+}
+
+void SubproblemSolver::AddRow(const SolverRepresentedRows& row)
+{
+    const size_t newrows = row.qrtype_p.size();
+    const int newnz = static_cast<int>(row.dmatval.size());
+    if (row.rhs.size() != newrows || (!row.row_names.empty() && row.row_names.size() != newrows))
+    {
+        throw std::invalid_argument("AddRow: rhs and row_names must have one entry per row");
+    }
+
+    for (size_t i = 0; i < newrows; ++i)
+    {
+        const auto [lb, ub] = solver_utils::row_type_to_bounds(row.qrtype_p[i], row.rhs[i]);
+        const std::string name = row.row_names.empty() ? "" : row.row_names[i];
+        auto ct = _model->AddLinearConstraint(lb, ub, name);
+
+        const int start = row.mstart.empty() ? 0 : row.mstart[i];
+        const int end = row.mstart.empty() ? 0 : (i + 1 < newrows) ? row.mstart[i + 1] : newnz;
+        for (int k = start; k < end; ++k)
+        {
+            _model->set_coefficient(ct, _variables.at(row.mclind[k]), row.dmatval[k]);
+        }
+
+        _constraints.push_back(ct);
+    }
+}
+
 // Benders cuts are built from the reduced costs, which only an LP solve provides.
 void SubproblemSolver::check_is_lp() const
 {

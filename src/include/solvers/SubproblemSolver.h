@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "solvers/Solver.h"
+#include "solvers/SolverRepresentedRows.h"
 
 class SubproblemSolver;
 using SubproblemSolverPtr = std::shared_ptr<SubproblemSolver>;
@@ -56,6 +57,36 @@ public:
     void set_basis(const BasisStatuses& basis);
 
     [[nodiscard]] std::vector<std::string> get_col_names() const;
+
+    // Micro-iterations support, with the names and behaviour of xpansion's SubproblemWorker
+
+    /**
+     * @brief Value of each column after the last solve, in column order
+     *
+     * @throws GenericSolverException if solve was not called
+     */
+    std::vector<double> get_solution() const;
+
+    /**
+     * @brief Column of the variable named variable_name, -1 if there is none
+     */
+    int get_variable_index(const std::string& variable_name);
+
+    /**
+     * @brief Deletes the rows from start_pos to the last one, none if start_pos == nrows()
+     *
+     * @throws std::out_of_range if start_pos is outside [0, nrows()]
+     */
+    void delete_rows(int start_pos);
+
+    int get_problem_row_num();
+
+    /**
+     * @brief Appends the rows, whose column indices are the subproblem's
+     *
+     * @throws std::invalid_argument if rhs or row_names do not have one entry per row
+     */
+    void AddRow(const SolverRepresentedRows& row);
 
 private:
     void check_is_lp() const;

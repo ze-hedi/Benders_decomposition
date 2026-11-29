@@ -172,6 +172,38 @@ TEST_F(SubproblemSolverTest, SubgradientBeforeSolveThrows)
 
     EXPECT_THROW((void)subproblem.subgradient(), GenericSolverException);
     EXPECT_THROW((void)subproblem.simplex_iterations(), GenericSolverException);
+    EXPECT_THROW((void)subproblem.solve_stats(), GenericSolverException);
+}
+
+// GLOP is a simplex: no barrier, first order or branch and bound work
+TEST_F(SubproblemSolverTest, SolveStatsReportTheSimplexWork)
+{
+    auto subproblem = make_warm_start_subproblem();
+    ASSERT_EQ(subproblem.solve(), OPTIMAL);
+
+    const SolveStats stats = subproblem.solve_stats();
+    EXPECT_EQ(stats.simplex_iterations, subproblem.simplex_iterations());
+    EXPECT_GT(stats.simplex_iterations, 0);
+    EXPECT_GE(stats.solve_time, 0.);
+    EXPECT_EQ(stats.barrier_iterations, 0);
+    EXPECT_EQ(stats.first_order_iterations, 0);
+    EXPECT_EQ(stats.node_count, 0);
+}
+
+TEST(SolveStatsTest, SumAddsEveryField)
+{
+    SolveStats total{.solve_time = 1., .simplex_iterations = 2};
+    total += {.solve_time = 0.5,
+              .simplex_iterations = 3,
+              .barrier_iterations = 4,
+              .first_order_iterations = 5,
+              .node_count = 6};
+
+    EXPECT_DOUBLE_EQ(total.solve_time, 1.5);
+    EXPECT_EQ(total.simplex_iterations, 5);
+    EXPECT_EQ(total.barrier_iterations, 4);
+    EXPECT_EQ(total.first_order_iterations, 5);
+    EXPECT_EQ(total.node_count, 6);
 }
 
 // ---------------------------------------------------------------------------

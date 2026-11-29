@@ -327,6 +327,7 @@ public:
                          const std::function<void()>& post_reset_hook)
     {
         Timer subproblem_timer;
+        subproblem_data.solve_stats = {};
         worker->fix_linking_variables(data_.solution.x_cut);
         plugin_->OnBendersSubResolutionStart(worker, name);
         // with this hook we try to avoid duplicating the whole bloc since the diffence is just the
@@ -381,6 +382,7 @@ public:
         {
             ReportInvalidStatus(name, subproblem_data.lpstatus, *worker);
         }
+        subproblem_data.solve_stats += worker->solve_stats();
     }
 
     // ---------------------------------------------------------------

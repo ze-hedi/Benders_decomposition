@@ -8,6 +8,7 @@
 
 #include "ortools/math_opt/cpp/math_opt.h"
 #include "solvers/LinearSolvers.h"
+#include "solvers/SolveStats.h"
 #include "solvers/SolverUtils.h"
 #include "utilities/common/types.h"
 
@@ -36,6 +37,13 @@ public:
      * @throws GenericSolverException if solve was not called
      */
     [[nodiscard]] double get_objective_value() const;
+
+    /**
+     * @brief Statistics of the last solve, as the solver reports them
+     *
+     * @throws GenericSolverException if solve was not called
+     */
+    [[nodiscard]] SolveStats solve_stats() const;
 
     [[nodiscard]] int nrows() const;
     [[nodiscard]] int ncols() const;

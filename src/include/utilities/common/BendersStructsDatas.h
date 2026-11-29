@@ -42,6 +42,7 @@ struct MasterData
     double lb = -1e20;
     int master_status = SOLVER_STATUS::UNKNOWN;
     double timer_master = 0;
+    SolveStats solve_stats; /*!< of the last master solve */
     double invest_cost = 0;
     std::vector<double> single_subpb_costs_under_approx;
     double overall_subpb_cost_under_approx = 0;
@@ -101,6 +102,7 @@ public:
     double _ub;
     double _best_ub;
     double _master_duration;
+    SolveStats _master_solve_stats;
     double _subproblem_duration;
     PointPtr _x_in;
     PointPtr _x_out;

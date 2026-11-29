@@ -164,6 +164,7 @@ void BendersBase::FillWorkerMasterData(WorkerMasterData& data) const
     data._max_invest = std::make_shared<Point>(_data.solution.max_invest);
     data._min_invest = std::make_shared<Point>(_data.solution.min_invest);
     data._master_duration = _data.master.timer_master;
+    data._master_solve_stats = _data.master.solve_stats;
     data._subproblem_duration = _data.cuts.subproblems_walltime;
     data._invest_cost = _data.master.invest_cost;
     data._operational_cost = _data.cuts.subproblem_cost;

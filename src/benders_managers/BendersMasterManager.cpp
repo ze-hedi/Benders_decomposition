@@ -181,6 +181,7 @@ void BendersMasterManager::SolveMaster(CurrentIterationData& data,
         throw InvalidSolverStatusException("Invalid solver status " + problem_status
                                            + " optimality expected");
     }
+    data.master.solve_stats = master_->solve_stats();
     // The last master is only needed to resume, skip the write when no file is
     // requested
     if (!last_master_mps.empty())

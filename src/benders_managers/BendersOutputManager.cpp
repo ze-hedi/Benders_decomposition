@@ -63,7 +63,7 @@ void BendersOutputManager::OpenCsvFile()
         {
             csv_file_ << "Ite;Worker;Problem;Id;UB;LB;bestUB;simplexiter;jump;single_"
                          "subpb_costs_under_approx;"
-                         "time;basis;"
+                         "time;basis;solver_time;barrier_iter;first_order_iter;node_count;"
                       << std::endl;
         }
     }
@@ -103,6 +103,15 @@ void BendersOutputManager::PrintCurrentIterationCsv()
     }
 }
 
+// Columns solver_time to node_count; the simplex iterations go in the simplexiter column
+static void print_solve_stats_csv(std::ostream& stream, const SolveStats& stats)
+{
+    stream << stats.solve_time << ";";
+    stream << stats.barrier_iterations << ";";
+    stream << stats.first_order_iterations << ";";
+    stream << stats.node_count << ";";
+}
+
 static void print_cut_csv(std::ostream& stream,
                           const PlainData::SubProblemData& subproblem_data,
                           const std::string& subproblem_name,
@@ -120,6 +129,7 @@ static void print_cut_csv(std::ostream& stream,
     stream << alpha_i << ";";
     stream << subproblem_data.subproblem_timer << ";";
     stream << ";";
+    print_solve_stats_csv(stream, subproblem_data.solve_stats);
     stream << std::endl;
 }
 
@@ -153,10 +163,12 @@ void BendersOutputManager::print_master_csv(std::ostream& stream,
     stream << trace._ub << ";";
     stream << trace._lb << ";";
     stream << trace._best_ub << ";";
-    stream << ";";
+    stream << trace._master_solve_stats.simplex_iterations << ";";
     stream << norm_point(x_cut, trace.get_x_cut()) << ";";
     stream << ";";
     stream << trace._master_duration << ";";
+    stream << ";";
+    print_solve_stats_csv(stream, trace._master_solve_stats);
     stream << std::endl;
 }
 

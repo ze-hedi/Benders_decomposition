@@ -699,7 +699,17 @@ TEST_F(BendersOutputManagerSaveTest, SaveCurrentBendersData_WithTrace_WritesCsvR
     sub_data.subproblem_cost = 7.0;
     sub_data.subproblem_timer = 0.5;
     sub_data.simplex_iter = 3;
+    sub_data.solve_stats = {.solve_time = 0.25,
+                            .simplex_iterations = 3,
+                            .barrier_iterations = 5,
+                            .first_order_iterations = 6,
+                            .node_count = 0};
     relevant_data_.last._cut_trace["sub1"] = sub_data;
+    relevant_data_.last._master_solve_stats = {.solve_time = 0.75,
+                                               .simplex_iterations = 8,
+                                               .barrier_iterations = 0,
+                                               .first_order_iterations = 0,
+                                               .node_count = 2};
 
     auto mgr = MakeManager();
     mgr->OpenCsvFile();
@@ -716,10 +726,11 @@ TEST_F(BendersOutputManagerSaveTest, SaveCurrentBendersData_WithTrace_WritesCsvR
 
     ASSERT_EQ(header,
               "Ite;Worker;Problem;Id;UB;LB;bestUB;simplexiter;jump;"
-              "single_subpb_costs_under_approx;time;basis;");
+              "single_subpb_costs_under_approx;time;basis;"
+              "solver_time;barrier_iter;first_order_iter;node_count;");
     // first iteration without a best iteration: the jump is measured from an empty point
-    ASSERT_EQ(master_line, "1;Master;master;1;200;100;150;;0;;1;");
-    ASSERT_EQ(subproblem_line, "1;Subproblem;sub1;0;7;;;3;;4;0.5;;");
+    ASSERT_EQ(master_line, "1;Master;master;1;200;100;150;8;0;;1;;0.75;0;0;2;");
+    ASSERT_EQ(subproblem_line, "1;Subproblem;sub1;0;7;;;3;;4;0.5;;0.25;5;6;0;");
 }
 
 TEST_F(BendersOutputManagerSaveTest, OpenCsvFile_Resume_AppendsWithoutHeader)

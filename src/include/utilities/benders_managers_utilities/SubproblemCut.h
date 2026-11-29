@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "solvers/SolveStats.h"
 #include "utilities/common/types.h"
 
 namespace PlainData
@@ -21,6 +22,7 @@ struct SubProblemData
     int simplex_iter;
     int lpstatus;
     double contribution_in_gap;
+    SolveStats solve_stats; /*!< summed over the solves of the iteration (micro-iterations) */
 
     // Boost.Serialization hook used by the MPI exchange; needs no Boost header here
     template<class Archive>
@@ -35,6 +37,7 @@ struct SubProblemData
         ar & simplex_iter;
         ar & lpstatus;
         ar & contribution_in_gap;
+        ar & solve_stats;
     }
 };
 } // namespace PlainData

@@ -74,6 +74,16 @@ double Solver::get_objective_value() const
     return last_result("get_objective_value").termination.objective_bounds.primal_bound;
 }
 
+SolveStats Solver::solve_stats() const
+{
+    const auto& stats = last_result("solve_stats").solve_stats;
+    return {.solve_time = absl::ToDoubleSeconds(stats.solve_time),
+            .simplex_iterations = stats.simplex_iterations,
+            .barrier_iterations = stats.barrier_iterations,
+            .first_order_iterations = stats.first_order_iterations,
+            .node_count = stats.node_count};
+}
+
 int Solver::nrows() const
 {
     return static_cast<int>(_constraints.size());

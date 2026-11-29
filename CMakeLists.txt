@@ -61,6 +61,14 @@ add_library(benders_managers
     src/utilities/benders_managers_utilities/SubproblemBasisCache.cpp)
 target_link_libraries(benders_managers PUBLIC linear_solvers interfaces output jsoncpp_static)
 
+add_library(plugins
+    src/plugin/BendersPluginFactory.cpp
+    src/plugin/Benders_MICRO_ITERS.cpp
+    src/plugin/CouplingMapGenerator.cpp
+    src/plugin/NoOperationPlugin.cpp
+    src/plugin/SubproblemConstraintsManager.cpp)
+target_link_libraries(plugins PUBLIC linear_solvers interfaces jsoncpp_static ${CMAKE_DL_LIBS})
+
 add_library(options
     src/utilities/options/OptionsReader.cpp
     src/utilities/options/StructureReader.cpp

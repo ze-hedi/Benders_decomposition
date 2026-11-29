@@ -209,3 +209,21 @@ if(BUILD_MPI)
     add_mpi_test(test_benders_mpi 2)
     add_mpi_test(test_benders_mpi 4)
 endif()
+
+add_executable(test_plugin
+        plugin/test_plugin.cpp
+)
+
+target_include_directories(test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+target_link_libraries(test_plugin PRIVATE
+        plugins
+        GTest::gtest_main
+)
+
+target_compile_definitions(test_plugin PRIVATE
+        TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data"
+)
+
+add_test(NAME test_plugin COMMAND test_plugin)
+set_property(TEST test_plugin PROPERTY LABELS unit)

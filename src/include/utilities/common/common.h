@@ -14,6 +14,8 @@
 using Str2Dbl = std::map<std::string, double>;
 // Linking variables of each subproblem, by subproblem name
 using CouplingMap = std::map<std::string, VariableMap>;
+// Constraints file of each subproblem, by subproblem name (micro-iterations)
+using SubProblemConstraintMap = std::map<std::string, std::string>;
 
 inline const std::string MPS_SUFFIX = ".mps";
 

@@ -4,6 +4,7 @@ add_executable(test_linear_solvers
         solvers/test_master_solver.cpp
         solvers/test_solver.cpp
         solvers/test_subproblem_solver.cpp
+        solvers/test_solver_row_extractor.cpp
 )
 
 target_link_libraries(test_linear_solvers PRIVATE

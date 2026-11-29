@@ -17,7 +17,7 @@ tests/e_2_e_infra/
 │       ├── master.mps
 │       ├── sub/*.mps         # subproblems, as named in structure.txt
 │       └── structure.txt     # "<problem> <linking var> <column id>" per line
-├── e_2_e_study_cases/        # larger studies, run by hand (not used by the features)
+├── e_2_e_study_cases/        # ieee96 studies, with and without micro-iterations
 └── cucumber/features/
     ├── *.feature             # Gherkin scenarios
     ├── environment.py        # behave hooks: temp dir per scenario
@@ -120,7 +120,13 @@ Compatibility changes vs upstream:
 - `Benders_handle_mixed_order_of_var`: legacy `GAP` renamed to `ABSOLUTE_GAP`
 - `benders_aggreg_cuts.feature` sets `NB_CUTS_PER_ITER` (upstream's
   `BATCH_SIZE` is ignored by this port)
-- Not ported: micro-iteration studies/features (`ieee96_micro_it*`,
-  `micro_it_mem_optim_study` — feature reverted in this repo) and pipeline
+- Micro-iterations: `benders_micro_iterations.feature` runs
+  `e_2_e_study_cases/ieee96_micro_it` (tagged `@noci`), the micro-iteration
+  version of `e_2_e_study_cases/ieee96_10-25_65inc_67mon` (both: ieee96, 8
+  subproblems, 30 incidents, 40 monitored lines). The plugin library is not in the
+  repository (`*.so` is git-ignored): it must be put at
+  `plugin_inputs/cpp_plugin.so` in that study before running. Not ported: `ieee96_micro_it_skeleton_study` (COMPACT is not
+  supported) and `micro_it_mem_optim_study`
+- Not ported: pipeline
   studies (`examples/`, `trajectory`, `sensitivity`, ... — they need lpnamer,
   the Antares simulator and launch.py)

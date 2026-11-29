@@ -22,7 +22,7 @@
     "SEPARATION_PARAM": 1,
     "SOLVER_NAME": "XPRESS",
     "LOG_LEVEL": 2,
-    "MAX_ITERATIONS": 20,
+    "MAX_ITERATIONS": -1,
     "CACHE_PROBLEMS": "NO_CACHE",
     "CSV_NAME": "benders_output_trace",
     "OUTPUTROOT": "."

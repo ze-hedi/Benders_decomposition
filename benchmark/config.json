@@ -1,0 +1,20 @@
+{
+    "benders": "build/benders",
+    "studies": [
+        "tests/e_2_e_infra/e_2_e_study_cases/ieee96_10-25_65inc_67mon",
+        "tests/e_2_e_infra/data_test/ieee96_base"
+    ],
+    "solvers": [
+        {"master": "HIGHS", "subproblem": "HIGHS"},
+        {"master": "HIGHS", "subproblem": "GLOP"},
+        {"master": "GSCIP", "subproblem": "HIGHS"},
+        {"master": "GSCIP", "subproblem": "GLOP"},
+        {"master": "XPRESS", "subproblem": "XPRESS"}
+    ],
+    "processes": [1],
+    "repeats": 1,
+    "timeout": 1800,
+    "options": {
+        "LOG_LEVEL": 0
+    }
+}

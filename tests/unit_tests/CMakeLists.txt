@@ -88,6 +88,7 @@ set_property(TEST test_logger PROPERTY LABELS unit)
 
 add_executable(test_implementations
         implementations/test_benders_base.cpp
+        implementations/test_benders_micro_iterations.cpp
 )
 
 target_include_directories(test_implementations PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -210,9 +211,22 @@ if(BUILD_MPI)
     add_mpi_test(test_benders_mpi 4)
 endif()
 
+# Plugin library of the micro-iterations tests, copied from xpansion: it returns the constraints
+# listed in <sub>_master_<it>_micro_<micro_it>.txt of the input folder
+add_library(dummy_micro_iterations_plugin SHARED
+        plugin/DummyMicroIterationsPlugin.cpp
+)
+
+set_target_properties(dummy_micro_iterations_plugin PROPERTIES
+        PREFIX ""
+        WINDOWS_EXPORT_ALL_SYMBOLS ON
+)
+
 add_executable(test_plugin
         plugin/test_plugin.cpp
 )
+
+add_dependencies(test_plugin dummy_micro_iterations_plugin)
 
 target_include_directories(test_plugin PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -223,6 +237,7 @@ target_link_libraries(test_plugin PRIVATE
 
 target_compile_definitions(test_plugin PRIVATE
         TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data"
+        DUMMY_PLUGIN_PATH="$<TARGET_FILE:dummy_micro_iterations_plugin>"
 )
 
 add_test(NAME test_plugin COMMAND test_plugin)

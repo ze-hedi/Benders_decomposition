@@ -1,8 +1,8 @@
 // ===========================================================================
 //
-//  Unit tests for the plugin components that do not need a plugin library: the constraints
-//  file naming, SubproblemConstraintsManager, the factory and the input checks of
-//  Benders_MICRO_ITERS. Loading a plugin library is covered with the dummy plugin.
+//  Unit tests for the plugin components: the constraints file naming,
+//  SubproblemConstraintsManager, the factory, the input checks of Benders_MICRO_ITERS, and
+//  Benders_MICRO_ITERS driving the dummy plugin library (DummyMicroIterationsPlugin.cpp).
 //
 //  benders_sub.mps:             min 2*y  s.t.  x + y >= 5,  y >= 0,  x free (column 0)
 //  benders_sub_constraints.mps: same columns, rows y_min (y >= 4), y_max (y <= 7) and
@@ -12,6 +12,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -236,4 +237,174 @@ TEST_F(MicroItersInputsTest, FactoryWithMicroIterationsChecksInputs)
 
     EXPECT_THROW(factory.CreatePlugin(coupling_map_, true, nullptr, logger_),
                  MicroIterationsPluginError);
+}
+
+// ---------------------------------------------------------------------------
+// Benders_MICRO_ITERS with the dummy plugin library
+//
+// The study has one subproblem, sub_0.mps (benders_sub.mps), whose constraints file is
+// constraints/constraints_0.mps (benders_sub_constraints.mps). The dummy plugin returns the
+// constraints listed in sub_0_master_<it>_micro_<micro_it>.txt, nothing if it does not exist.
+// ---------------------------------------------------------------------------
+
+class MicroItersDummyPluginTest: public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        input_dir_ = fs::temp_directory_path()
+                     / ("micro_iters_dummy_plugin_test_" + std::to_string(getpid()) + "_"
+                        + std::to_string(counter_++));
+        fs::create_directories(input_dir_ / "constraints");
+        fs::copy_file(data_dir_ / "benders_sub_constraints.mps",
+                      input_dir_ / "constraints" / "constraints_0.mps");
+        write("variable_names.txt", "y\n");
+        options_.INPUTROOT = input_dir_.string();
+        options_.OUTPUTROOT = input_dir_.string();
+        options_.SUBPROBLEM_SOLVER = SolverType::GLOP;
+        options_.MICRO_ITERATIONS = true;
+
+        subproblem_ = std::make_shared<SubproblemSolver>(data_dir_ / "benders_sub.mps",
+                                                         "",
+                                                         SolverType::GLOP,
+                                                         0,
+                                                         VariableMap{{"x", 0}},
+                                                         1.0);
+        subproblem_->fix_linking_variables({{"x", 2.0}});
+    }
+
+    void TearDown() override
+    {
+        std::error_code ec;
+        fs::remove_all(input_dir_, ec);
+    }
+
+    void write(const std::string& file_name, const std::string& content) const
+    {
+        std::ofstream(input_dir_ / file_name) << content;
+    }
+
+    // Plugin started on the subproblem, as BendersSequential does with NO_CACHE
+    std::unique_ptr<Benders_MICRO_ITERS> start_plugin(bool warm_start) const
+    {
+        write("micro_iterations_config.json",
+              std::string(R"({"plugin_lib_path": ")") + DUMMY_PLUGIN_PATH
+                + R"(", "warm_start": )" + (warm_start ? "true" : "false") + "}");
+        auto plugin = std::make_unique<Benders_MICRO_ITERS>(options_,
+                                                            coupling_map_,
+                                                            nullptr,
+                                                            logger_);
+        plugin->OnBendersStart({{"sub_0.mps", subproblem_}}, options_, "");
+        return plugin;
+    }
+
+    // One micro iteration of sub_0.mps at Benders iteration 1, true if rows were added
+    static bool micro_iteration(Benders_MICRO_ITERS& plugin, int num_micro_iter)
+    {
+        bool added_rows = false;
+        plugin.OnBendersMicroIterationEnd("sub_0.mps", added_rows, "0", 1, num_micro_iter);
+        return added_rows;
+    }
+
+    const fs::path data_dir_ = fs::path(TEST_DATA_DIR) / "mps";
+    fs::path input_dir_;
+    BendersBaseOptions options_;
+    SubproblemSolverPtr subproblem_;
+    const CouplingMap coupling_map_ = {{"master", {{"x", 0}}}, {"sub_0.mps", {{"x", 0}}}};
+    const Logger logger_ = std::make_shared<Benders::Test::LoggerNOOPStub>();
+    static inline int counter_ = 0;
+};
+
+TEST_F(MicroItersDummyPluginTest, LoadsPluginLibrary)
+{
+    const auto plugin = start_plugin(false);
+
+    EXPECT_FALSE(plugin->ShouldRestoreSubproblemBasis());
+}
+
+TEST_F(MicroItersDummyPluginTest, WarmStartRestoresSubproblemBasis)
+{
+    EXPECT_TRUE(start_plugin(true)->ShouldRestoreSubproblemBasis());
+}
+
+TEST_F(MicroItersDummyPluginTest, FactoryWithMicroIterationsMakesMicroItersPlugin)
+{
+    write("micro_iterations_config.json",
+          std::string(R"({"plugin_lib_path": ")") + DUMMY_PLUGIN_PATH + R"("})");
+    BendersPluginFactory factory(options_);
+
+    const auto plugin = factory.CreatePlugin(coupling_map_, true, nullptr, logger_);
+
+    EXPECT_NE(std::dynamic_pointer_cast<Benders_MICRO_ITERS>(plugin), nullptr);
+}
+
+TEST_F(MicroItersDummyPluginTest, RunCallsAllPluginLibraryFunctions)
+{
+    auto plugin = start_plugin(false);
+    std::map<std::string, double> master_out = {{"x", 2.0}};
+    int num_iter = 1;
+
+    EXPECT_NO_THROW({
+        plugin->OnBendersIterationStart();
+        plugin->OnBendersMasterResolutionStart();
+        plugin->OnBendersMasterResolutionEnd(master_out, num_iter);
+        plugin->OnBendersSubResolutionStart(subproblem_, "sub_0.mps");
+        plugin->OnBendersMicroIterationStart();
+        EXPECT_EQ(subproblem_->solve(), OPTIMAL);
+        EXPECT_FALSE(micro_iteration(*plugin, 1));
+        plugin->OnBendersSubResolutionEnd();
+        plugin->OnBendersIterationEnd();
+        plugin->OnBendersEnd();
+    });
+}
+
+TEST_F(MicroItersDummyPluginTest, MicroIterationAddsReturnedConstraints)
+{
+    write("sub_0_master_1_micro_1.txt", "y_min\n");
+    auto plugin = start_plugin(false);
+    ASSERT_EQ(subproblem_->solve(), OPTIMAL);
+    ASSERT_NEAR(subproblem_->get_objective_value(), 6.0, 1e-6);
+
+    EXPECT_TRUE(micro_iteration(*plugin, 1));
+
+    EXPECT_EQ(subproblem_->get_problem_row_num(), 2);
+    ASSERT_EQ(subproblem_->solve(), OPTIMAL);
+    EXPECT_NEAR(subproblem_->get_objective_value(), 8.0, 1e-6);
+    // No file for the second micro iteration: nothing more to add, the loop stops
+    EXPECT_FALSE(micro_iteration(*plugin, 2));
+    EXPECT_EQ(subproblem_->get_problem_row_num(), 2);
+}
+
+TEST_F(MicroItersDummyPluginTest, WithoutWarmStartAddedRowsAreDeletedAtIterationEnd)
+{
+    write("sub_0_master_1_micro_1.txt", "y_min\ny_max\n");
+    auto plugin = start_plugin(false);
+    ASSERT_EQ(subproblem_->solve(), OPTIMAL);
+    ASSERT_TRUE(micro_iteration(*plugin, 1));
+    ASSERT_EQ(subproblem_->get_problem_row_num(), 3);
+
+    plugin->OnBendersIterationEnd();
+
+    EXPECT_EQ(subproblem_->get_problem_row_num(), 1);
+}
+
+TEST_F(MicroItersDummyPluginTest, WithWarmStartAddedRowsAreKept)
+{
+    write("sub_0_master_1_micro_1.txt", "y_min\n");
+    auto plugin = start_plugin(true);
+    ASSERT_EQ(subproblem_->solve(), OPTIMAL);
+    ASSERT_TRUE(micro_iteration(*plugin, 1));
+
+    plugin->OnBendersIterationEnd();
+
+    EXPECT_EQ(subproblem_->get_problem_row_num(), 2);
+}
+
+TEST_F(MicroItersDummyPluginTest, UnknownReturnedConstraintThrows)
+{
+    write("sub_0_master_1_micro_1.txt", "unknown\n");
+    auto plugin = start_plugin(false);
+    ASSERT_EQ(subproblem_->solve(), OPTIMAL);
+
+    EXPECT_THROW(micro_iteration(*plugin, 1), std::invalid_argument);
 }

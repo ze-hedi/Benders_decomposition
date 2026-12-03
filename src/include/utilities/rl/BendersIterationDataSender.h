@@ -16,11 +16,26 @@
  *  only). Ported from antares-xpansion.
  *
  * Call SetBoundaries() before Send() each iteration to update lb, ub, and delta_ub.
+ *
+ * Each sender identifies its Benders run by a random UUID (v4), registered with
+ * SetInstance() and sent with every iteration.
  */
 class BendersIterationDataSender
 {
 public:
     explicit BendersIterationDataSender(std::string url = "http://localhost:8080");
+
+    /**
+     * @brief UUID v4 of this run, e.g. "3f2b8c1e-9d4a-4f6b-a1c2-7e5d9b0f8a34"
+     */
+    [[nodiscard]] const std::string& InstanceId() const;
+
+    /**
+     * @brief POSTs {"instance_id": "<uuid>"} to <url>/set_instances, to register this run with
+     *  the server before its first iteration. Returns the parsed server response, an empty
+     *  Json::Value on failure (logged to stderr)
+     */
+    [[nodiscard]] Json::Value SetInstance() const;
 
     /**
      * @brief Updates lb, ub and their deltas with the previous iteration (0 on iteration 1),
@@ -62,7 +77,8 @@ public:
      *   {
      *     "state_vector": [lb, ub, ...],
      *     "subproblem_state_vectors": { "<sub_id>": [violation, duals_norm2, cost, grad_norm2] },
-     *     "reward": r
+     *     "reward": r,
+     *     "instance_id": "<uuid>"
      *   }
      *
      * Python restore:
@@ -73,7 +89,13 @@ public:
     [[nodiscard]] Json::Value Send() const;
 
 private:
+    /**
+     * @brief POSTs body as JSON to url and parses the response; empty on failure
+     */
+    [[nodiscard]] static Json::Value Post(const std::string& url, const Json::Value& body);
+
     std::string url_;
+    std::string instance_id_;
 
     double lb_ = 0.0;
     double ub_ = 0.0;

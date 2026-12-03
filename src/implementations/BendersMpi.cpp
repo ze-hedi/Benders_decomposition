@@ -418,6 +418,10 @@ void BendersMpi::launch()
     logger->display_message("Constructing workers...");
 
     InitializeProblems();
+    if (communication_->IsMaster())
+    {
+        rl_manager_.RegisterInstance();
+    }
     communication_->Barrier();
 
     benders_plugin_->OnBendersStart(subproblems_manager_->GetSubProblemMap(),

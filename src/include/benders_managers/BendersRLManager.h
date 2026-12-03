@@ -33,6 +33,12 @@ public:
     }
 
     /**
+     * @brief Registers this run with the server (POST <url>/set_instances with its UUID), before
+     *  its first iteration. No-op when disabled
+     */
+    void RegisterInstance();
+
+    /**
      * @brief Builds the state of the iteration that just ended and POSTs it. No-op when disabled.
      *
      * @param data : data of the iteration, after the upper bound update

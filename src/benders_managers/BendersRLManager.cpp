@@ -31,6 +31,21 @@ BendersRLManager::BendersRLManager(const std::string& url, Logger logger):
 
 BendersRLManager::~BendersRLManager() = default;
 
+void BendersRLManager::RegisterInstance()
+{
+#ifdef BENDERS_WITH_RL
+    if (!sender_)
+    {
+        return;
+    }
+    if (sender_->SetInstance().isNull() && logger_)
+    {
+        logger_->display_message("RL server: could not register instance "
+                                 + sender_->InstanceId());
+    }
+#endif
+}
+
 void BendersRLManager::SendIterationData(
   [[maybe_unused]] const CurrentIterationData& data,
   [[maybe_unused]] const std::vector<SubProblemDataMap>& gathered_subproblem_data,

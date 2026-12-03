@@ -1,11 +1,9 @@
 // ===========================================================================
 //
 //  Unit tests for BendersIterationDataSender. The POST to a running server is not covered:
-//  Send() and SetInstance() are only checked to fail without one.
+//  Send(), SetInstance() and SendEnd() are only checked to fail without one.
 //
 // ===========================================================================
-
-#include <regex>
 
 #include "gtest/gtest.h"
 #include "utilities/rl/BendersIterationDataSender.h"
@@ -29,20 +27,12 @@ TEST(BendersIterationDataSenderTest, SendWithoutServerReturnsNull)
     EXPECT_TRUE(sender.Send().isNull());
 }
 
-TEST(BendersIterationDataSenderTest, InstanceIdIsUuidV4)
+TEST(BendersIterationDataSenderTest, InstanceIdIsTheOneSet)
 {
-    const BendersIterationDataSender sender;
+    BendersIterationDataSender sender;
+    sender.SetInstanceId("3f2b8c1e-9d4a-4f6b-a1c2-7e5d9b0f8a34");
 
-    const std::regex uuid_v4("[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}");
-    EXPECT_TRUE(std::regex_match(sender.InstanceId(), uuid_v4)) << sender.InstanceId();
-}
-
-TEST(BendersIterationDataSenderTest, EachSenderHasItsOwnInstanceId)
-{
-    const BendersIterationDataSender first;
-    const BendersIterationDataSender second;
-
-    EXPECT_NE(first.InstanceId(), second.InstanceId());
+    EXPECT_EQ(sender.InstanceId(), "3f2b8c1e-9d4a-4f6b-a1c2-7e5d9b0f8a34");
 }
 
 TEST(BendersIterationDataSenderTest, SetInstanceWithoutServerReturnsNull)
@@ -51,4 +41,12 @@ TEST(BendersIterationDataSenderTest, SetInstanceWithoutServerReturnsNull)
     const BendersIterationDataSender sender("http://127.0.0.1:9/");
 
     EXPECT_TRUE(sender.SetInstance().isNull());
+}
+
+TEST(BendersIterationDataSenderTest, SendEndWithoutServerReturnsNull)
+{
+    // Port 9 (discard) has no HTTP server
+    const BendersIterationDataSender sender("http://127.0.0.1:9");
+
+    EXPECT_TRUE(sender.SendEnd().isNull());
 }

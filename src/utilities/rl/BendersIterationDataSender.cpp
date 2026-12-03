@@ -9,39 +9,17 @@
 #include <iostream>
 #include <memory>
 #include <numeric>
-#include <random>
-#include <sstream>
-
-namespace
+BendersIterationDataSender::BendersIterationDataSender(std::string url): url_(std::move(url))
 {
-// Random UUID (RFC 4122 version 4): 32 hex digits, with the version and variant bits set
-std::string NewUuid()
-{
-    std::random_device device;
-    std::mt19937_64 generator(
-      (static_cast<uint64_t>(device()) << 32) | static_cast<uint64_t>(device()));
-    uint64_t high = generator();
-    uint64_t low = generator();
-    high = (high & 0xFFFFFFFFFFFF0FFFULL) | 0x0000000000004000ULL; // version 4
-    low = (low & 0x3FFFFFFFFFFFFFFFULL) | 0x8000000000000000ULL;  // variant 10
-
-    std::ostringstream hex;
-    hex << std::hex;
-    hex.width(16);
-    hex.fill('0');
-    hex << high;
-    hex.width(16);
-    hex << low;
-    const std::string digits = hex.str();
-    return digits.substr(0, 8) + "-" + digits.substr(8, 4) + "-" + digits.substr(12, 4) + "-"
-           + digits.substr(16, 4) + "-" + digits.substr(20, 12);
+    if (!url_.empty() && url_.back() == '/')
+    {
+        url_.pop_back();
+    }
 }
-} // namespace
 
-BendersIterationDataSender::BendersIterationDataSender(std::string url):
-    url_(std::move(url)),
-    instance_id_(NewUuid())
+void BendersIterationDataSender::SetInstanceId(std::string instance_id)
 {
+    instance_id_ = std::move(instance_id);
 }
 
 const std::string& BendersIterationDataSender::InstanceId() const
@@ -51,14 +29,17 @@ const std::string& BendersIterationDataSender::InstanceId() const
 
 Json::Value BendersIterationDataSender::SetInstance() const
 {
-    std::string url = url_;
-    if (!url.empty() && url.back() == '/')
-    {
-        url.pop_back();
-    }
     Json::Value body(Json::objectValue);
     body["instance_id"] = instance_id_;
-    return Post(url + "/set_instances", body);
+    return Post("/set_instances", body);
+}
+
+Json::Value BendersIterationDataSender::SendEnd() const
+{
+    Json::Value body(Json::objectValue);
+    body["instance_id"] = instance_id_;
+    body["end"] = true;
+    return Post("/end", body);
 }
 
 void BendersIterationDataSender::SetBoundaries(double lb, double ub, int num_it)
@@ -246,11 +227,13 @@ Json::Value BendersIterationDataSender::Send() const
     root["reward"] = ComputeReward();
     root["instance_id"] = instance_id_;
 
-    return Post(url_, root);
+    return Post("/train", root);
 }
 
-Json::Value BendersIterationDataSender::Post(const std::string& url, const Json::Value& root)
+Json::Value BendersIterationDataSender::Post(const std::string& endpoint,
+                                             const Json::Value& root) const
 {
+    const std::string url = url_ + endpoint;
     // DECISION: StreamWriterBuilder/CharReaderBuilder instead of xpansion's FastWriter/Reader,
     // deprecated in jsoncpp 1.9
     Json::StreamWriterBuilder writer_builder;

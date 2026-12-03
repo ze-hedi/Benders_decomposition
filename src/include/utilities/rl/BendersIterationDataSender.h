@@ -11,23 +11,24 @@
 
 /*!
  * \class BendersIterationDataSender
- * \brief Builds the state of a Benders iteration and POSTs it, as JSON, to the HTTP endpoint of
+ * \brief Builds the state of a Benders iteration and POSTs it, as JSON, to the /train endpoint of
  *  the server running the RL loop. Intended to be called at the end of each iteration (rank 0
  *  only). Ported from antares-xpansion.
  *
  * Call SetBoundaries() before Send() each iteration to update lb, ub, and delta_ub.
  *
- * Each sender identifies its Benders run by a random UUID (v4), registered with
- * SetInstance() and sent with every iteration.
+ * The id of the Benders run (SetInstanceId()) is registered with SetInstance() and sent with
+ * every iteration, so that the server can tell the runs apart.
  */
 class BendersIterationDataSender
 {
 public:
+    /**
+     * @param url : base url of the server, e.g. "http://localhost:8080"
+     */
     explicit BendersIterationDataSender(std::string url = "http://localhost:8080");
 
-    /**
-     * @brief UUID v4 of this run, e.g. "3f2b8c1e-9d4a-4f6b-a1c2-7e5d9b0f8a34"
-     */
+    void SetInstanceId(std::string instance_id);
     [[nodiscard]] const std::string& InstanceId() const;
 
     /**
@@ -36,6 +37,12 @@ public:
      *  Json::Value on failure (logged to stderr)
      */
     [[nodiscard]] Json::Value SetInstance() const;
+
+    /**
+     * @brief POSTs {"instance_id": "<uuid>", "end": true} to <url>/end, once the run has stopped.
+     *  Returns the parsed server response, an empty Json::Value on failure (logged to stderr)
+     */
+    [[nodiscard]] Json::Value SendEnd() const;
 
     /**
      * @brief Updates lb, ub and their deltas with the previous iteration (0 on iteration 1),
@@ -69,8 +76,8 @@ public:
     [[nodiscard]] double ComputeReward() const;
 
     /**
-     * @brief Serializes state_vector_ and subproblem_state_vectors_ to JSON, POSTs it to the
-     *  configured URL and parses the server response, so the caller can read fields by name.
+     * @brief Serializes state_vector_ and subproblem_state_vectors_ to JSON, POSTs it to
+     *  <url>/train and parses the server response, so the caller can read fields by name.
      *  On curl failure or parse error, returns an empty Json::Value and logs to stderr.
      *
      * JSON body shape:
@@ -90,9 +97,9 @@ public:
 
 private:
     /**
-     * @brief POSTs body as JSON to url and parses the response; empty on failure
+     * @brief POSTs body as JSON to <url><endpoint> and parses the response; empty on failure
      */
-    [[nodiscard]] static Json::Value Post(const std::string& url, const Json::Value& body);
+    [[nodiscard]] Json::Value Post(const std::string& endpoint, const Json::Value& body) const;
 
     std::string url_;
     std::string instance_id_;

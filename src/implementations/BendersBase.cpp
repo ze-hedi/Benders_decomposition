@@ -320,6 +320,16 @@ std::filesystem::path BendersBase::get_master_path() const
     return master_manager_.GetMasterPath(_options.INPUTROOT, _options.MASTER_NAME);
 }
 
+void BendersBase::SetInstanceId(std::string instance_id)
+{
+    instance_id_ = std::move(instance_id);
+}
+
+const std::string& BendersBase::InstanceId() const
+{
+    return instance_id_;
+}
+
 void BendersBase::set_solver_log_file(const std::filesystem::path& log_file)
 {
     solver_log_file_ = log_file;

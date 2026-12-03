@@ -420,6 +420,7 @@ void BendersMpi::launch()
     InitializeProblems();
     if (communication_->IsMaster())
     {
+        rl_manager_.SetInstanceId(instance_id_);
         rl_manager_.RegisterInstance();
     }
     communication_->Barrier();
@@ -430,6 +431,10 @@ void BendersMpi::launch()
 
     logger->display_message("Running solver...");
     Run();
+    if (communication_->IsMaster() && !exception_raised_)
+    {
+        rl_manager_.SendEnd();
+    }
     communication_->Barrier();
 
     benders_plugin_->OnBendersEnd();

@@ -8,6 +8,7 @@
 #include "benders_managers/BendersMasterManager.h"
 #include "benders_managers/BendersOutputManager.h"
 #include "plugin/BendersPlugin.h"
+#include "utilities/common/Uuid.h"
 #include "utilities/mpi_utilities/ICommunicationStrategy.h"
 #include "utilities/output/BendersMathLogger.h"
 #include "utilities/common/BendersStructsDatas.h"
@@ -52,6 +53,12 @@ public:
     virtual void free() = 0;
 
     void set_solver_log_file(const std::filesystem::path& log_file);
+
+    /**
+     * @brief Id of this run, sent to the RL server. A random UUID unless set, before launch()
+     */
+    void SetInstanceId(std::string instance_id);
+    [[nodiscard]] const std::string& InstanceId() const;
     [[nodiscard]] double execution_time() const;
     [[nodiscard]] WorkerMasterData BestIterationWorkerMaster() const;
     [[nodiscard]] CurrentIterationData GetCurrentIterationData() const;
@@ -101,6 +108,7 @@ protected:
     std::filesystem::path solver_log_file_;
     BendersOutputManager output_manager_;
     std::shared_ptr<BendersPlugin> benders_plugin_;
+    std::string instance_id_ = NewUuid();
 
     void check_status(const SubProblemDataMap& subproblem_data_map) const;
 

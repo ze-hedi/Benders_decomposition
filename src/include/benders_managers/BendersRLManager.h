@@ -33,10 +33,20 @@ public:
     }
 
     /**
+     * @brief Id of the run, sent to the server with its registration and every iteration
+     */
+    void SetInstanceId(const std::string& instance_id);
+
+    /**
      * @brief Registers this run with the server (POST <url>/set_instances with its UUID), before
      *  its first iteration. No-op when disabled
      */
     void RegisterInstance();
+
+    /**
+     * @brief Tells the server that this run has stopped (POST <url>/end). No-op when disabled
+     */
+    void SendEnd();
 
     /**
      * @brief Builds the state of the iteration that just ended and POSTs it. No-op when disabled.

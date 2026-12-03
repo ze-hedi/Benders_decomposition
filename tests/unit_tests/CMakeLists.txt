@@ -33,6 +33,7 @@ set_property(TEST test_interfaces PROPERTY LABELS unit)
 
 add_executable(test_benders_managers
         utilities/benders_managers_utilities/test_common.cpp
+        utilities/common/test_uuid.cpp
         utilities/benders_managers_utilities/test_benders_structs_datas.cpp
         utilities/benders_managers_utilities/test_last_iteration.cpp
         benders_managers/test_benders_output_manager.cpp

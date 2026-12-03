@@ -31,6 +31,16 @@ BendersRLManager::BendersRLManager(const std::string& url, Logger logger):
 
 BendersRLManager::~BendersRLManager() = default;
 
+void BendersRLManager::SetInstanceId([[maybe_unused]] const std::string& instance_id)
+{
+#ifdef BENDERS_WITH_RL
+    if (sender_)
+    {
+        sender_->SetInstanceId(instance_id);
+    }
+#endif
+}
+
 void BendersRLManager::RegisterInstance()
 {
 #ifdef BENDERS_WITH_RL
@@ -41,6 +51,21 @@ void BendersRLManager::RegisterInstance()
     if (sender_->SetInstance().isNull() && logger_)
     {
         logger_->display_message("RL server: could not register instance "
+                                 + sender_->InstanceId());
+    }
+#endif
+}
+
+void BendersRLManager::SendEnd()
+{
+#ifdef BENDERS_WITH_RL
+    if (!sender_)
+    {
+        return;
+    }
+    if (sender_->SendEnd().isNull() && logger_)
+    {
+        logger_->display_message("RL server: could not send the end of instance "
                                  + sender_->InstanceId());
     }
 #endif

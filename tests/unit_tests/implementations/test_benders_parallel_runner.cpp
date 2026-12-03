@@ -8,6 +8,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <string>
 #include <unistd.h>
 
@@ -84,4 +85,16 @@ TEST_F(BendersParallelRunnerTest, MpsAreReadOnlyOnce)
     {
         EXPECT_NEAR(instance->BestIterationWorkerMaster()._best_ub, 6.0, 1e-6);
     }
+}
+
+TEST_F(BendersParallelRunnerTest, EveryInstanceHasItsOwnId)
+{
+    BendersParallelRunner runner(BendersOptionsManager(study_), 3);
+
+    std::set<std::string> ids;
+    for (const auto& instance: runner.Instances())
+    {
+        ids.insert(instance->InstanceId());
+    }
+    EXPECT_EQ(ids.size(), 3u);
 }

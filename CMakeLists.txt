@@ -50,6 +50,7 @@ target_compile_definitions(output PRIVATE PROJECT_VER="${PROJECT_VERSION}")
 
 add_library(benders_managers
     src/utilities/common/common.cpp
+    src/utilities/common/Uuid.cpp
     src/benders_managers/BendersMasterManager.cpp
     src/benders_managers/BendersCutsManagerSequential.cpp
     src/utilities/output/BendersMathLogger.cpp

@@ -6,6 +6,7 @@
 #include <string>
 #include <thread>
 
+#include "utilities/common/Uuid.h"
 #include "utilities/input/BendersBuilder.h"
 
 namespace
@@ -26,6 +27,7 @@ BendersParallelRunner::BendersParallelRunner(const BendersOptionsManager& manage
     {
         instances_.push_back(
           BendersBuilders::CloneBendersSequential(*first, InstanceOutputRoot(manager, i)));
+        instances_.back()->SetInstanceId(NewUuid());
     }
 }
 
@@ -42,6 +44,10 @@ BendersParallelRunner::BendersParallelRunner(const BendersOptionsManager& manage
           BendersBuilders::CloneBendersMpi(*first,
                                            InstanceOutputRoot(manager, i),
                                            mpi::communicator(world, mpi::comm_duplicate)));
+        // Same id on every rank of the instance
+        std::string instance_id = NewUuid();
+        mpi::broadcast(world, instance_id, 0);
+        instances_.back()->SetInstanceId(std::move(instance_id));
     }
 }
 

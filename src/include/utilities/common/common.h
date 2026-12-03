@@ -105,6 +105,8 @@ struct BendersBaseOptions: public SolverBaseOptions
     bool BOUND_ALPHA = true;
     CacheProblems CACHE_PROBLEMS = CacheProblems::NO_CACHE;
     bool MICRO_ITERATIONS = false;
+    // URL of the server running the RL loop; empty: no iteration data is sent
+    std::string RL_SERVER_URL;
 
     MasterFormulation MASTER_FORMULATION = MasterFormulation::INTEGER;
     BendersAlgorithm ALGORITHM = BendersAlgorithm::SEQUENTIAL;

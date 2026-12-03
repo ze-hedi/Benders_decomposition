@@ -162,6 +162,26 @@ std::vector<double> SubproblemSolver::get_solution() const
     return solution;
 }
 
+std::vector<double> SubproblemSolver::get_duals() const
+{
+    const auto& result = last_result("get_duals");
+    std::vector<double> duals(_constraints.size(), 0.0);
+    if (!result.has_dual_feasible_solution())
+    {
+        return duals;
+    }
+    const auto& values = result.dual_values();
+    for (size_t i = 0; i < _constraints.size(); ++i)
+    {
+        const auto it = values.find(_constraints[i]);
+        if (it != values.end())
+        {
+            duals[i] = it->second;
+        }
+    }
+    return duals;
+}
+
 int SubproblemSolver::get_variable_index(const std::string& variable_name)
 {
     const auto it = std::ranges::find_if(_variables,

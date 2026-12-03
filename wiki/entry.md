@@ -1,7 +1,7 @@
 # Benders decomposition wiki
 
-**Commit:** cdcd16b
-**Last updated:** 2026-11-29
+**Commit:** 22739eb
+**Last updated:** 2026-11-30
 
 ## Overview
 
@@ -12,9 +12,10 @@ problem here is solved through Google OR-Tools' MathOpt API — either through t
 `SolverMathOpt` wrapper or through the `Solver` class hierarchy (`MasterSolver`,
 `SubproblemSolver`) built directly on it.
 
-The code documented here lives entirely under `src/`. It is organized in layers, from the
+The solver code documented here lives under `src/`. It is organized in layers, from the
 bottom up: the solvers, the Benders managers that coordinate master and subproblems, and the
-algorithm implementations. Two implementations exist: `BendersSequential`, which runs the whole
+algorithm implementations. The `benchmark/` tools run the CLI on configured study/solver
+combinations and plot run and solver metrics. Two implementations exist: `BendersSequential`, which runs the whole
 algorithm in a single process, and `BendersMpi`, which spreads the subproblems over MPI ranks
 while rank 0 owns the master. A study-folder input layer (`BendersOptionsManager` and the
 options readers) plus a builder (`BendersBuilder`) assemble the run from `options.json` and
@@ -64,6 +65,7 @@ in the MPI run they are split over ranks):
 | [Benders managers](benders-managers/index.md) | Master, cuts, subproblems, and output managers | You work on coordination between master and subproblems |
 | [Plugin](plugin/index.md) | The Benders plugin hooks and the micro-iterations plugin | You enable `MICRO_ITERATIONS`, add a plugin, or work on subproblem row additions |
 | [Utilities](utilities/index.md) | Data structures, logging, output, persistence, basis cache | You work on I/O, logging, resume/restart, or shared structs |
+| [Benchmark](benchmark/index.md) | Solver benchmark runner, trace statistics, and plots | You compare solver pairs or extend benchmark runs and figures |
 
 ## Where to start
 
@@ -74,3 +76,4 @@ in the MPI run they are split over ranks):
 - To understand how output files are produced, read [Output manager](benders-managers/output-manager.md).
 - To understand how a study folder is read, read [Options readers](utilities/options-readers.md).
 - To enable or change micro-iterations, read [Micro-iterations](plugin/micro-iterations.md).
+- To run or extend solver comparisons, read [Benchmark](benchmark/index.md).

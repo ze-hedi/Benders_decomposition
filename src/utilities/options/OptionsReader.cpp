@@ -286,6 +286,10 @@ std::map<std::string, Setter> BuildSetters()
     add("MICRO_ITERATIONS",
         Field_("MICRO_ITERATIONS", &BendersBaseOptions::MICRO_ITERATIONS, ReadBool));
 
+    // RL loop
+    add("RL_SERVER_URL",
+        Field_("RL_SERVER_URL", &BendersBaseOptions::RL_SERVER_URL, ReadString));
+
     // Restart
     add("RESTART_MODE",
         Field_("RESTART_MODE", &BendersBaseOptions::RESTART_MODE, ReadRestartMode));

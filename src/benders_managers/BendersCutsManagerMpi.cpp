@@ -31,8 +31,8 @@ void BendersCutsManagerMpi::GatherAndBuildCutsImpl(const SubProblemDataMap& subp
 void BendersCutsManagerMpi::GatherCuts(const SubProblemDataMap& subproblem_data_map,
                                        const Timer& walltime)
 {
-    std::vector<SubProblemDataMap> gathered_subproblem_map;
-    communication_.Gather(subproblem_data_map, gathered_subproblem_map, RANK_0);
+    gathered_subproblem_map_.clear();
+    communication_.Gather(subproblem_data_map, gathered_subproblem_map_, RANK_0);
     data_.cuts.subproblems_walltime = walltime.elapsed();
     double cumulative_subproblems_timer_per_iter(0);
     communication_.Reduce(data_.cuts.subproblems_cputime,
@@ -41,7 +41,7 @@ void BendersCutsManagerMpi::GatherCuts(const SubProblemDataMap& subproblem_data_
                           RANK_0);
     data_.cuts.subproblems_cumulative_cputime = cumulative_subproblems_timer_per_iter;
 
-    MasterBuildCuts(gathered_subproblem_map);
+    MasterBuildCuts(gathered_subproblem_map_);
 }
 
 void BendersCutsManagerMpi::MasterBuildCuts(

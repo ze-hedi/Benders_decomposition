@@ -38,6 +38,21 @@ FORCED_OPTIONS = {
     "LAST_ITERATION_JSON_FILE": "last_iteration.json",
 }
 
+# Outputs a previous run may have left in the study: they are not linked into the run
+# directory, else the run would write through the links into the study
+STUDY_OUTPUTS = {
+    "options.json",
+    "results_benders",
+    "benders_output_trace.csv",
+    "benders_solver.log",
+    "reportbenders.txt",
+    "master_last_basis.bss",
+    "master_last_iteration.mps",
+    "added_constraints",
+    "max_constraints",
+}
+STUDY_OUTPUT_PATTERNS = ["*_proc_*.log", "*_proc_*.txt"]
+
 RUN_KEYS = ["run", "study", "master_solver", "subproblem_solver", "processes", "repeat"]
 RUN_COLUMNS = RUN_KEYS + [
     "return_code",
@@ -62,8 +77,9 @@ def prepare_run_dir(run_dir: Path, study: Path, options: dict) -> None:
     """Symlinks the study files into run_dir and writes its options.json."""
     run_dir.mkdir(parents=True)
     for entry in study.iterdir():
-        if entry.name != "options.json":
-            (run_dir / entry.name).symlink_to(entry)
+        if entry.name in STUDY_OUTPUTS or any(entry.match(p) for p in STUDY_OUTPUT_PATTERNS):
+            continue
+        (run_dir / entry.name).symlink_to(entry)
     with open(study / "options.json") as file:
         study_options = json.load(file)
     study_options.update(options)

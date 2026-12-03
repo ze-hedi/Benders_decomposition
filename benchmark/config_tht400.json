@@ -1,0 +1,19 @@
+{
+    "benders": "build/benders",
+    "studies": [
+        "/home/bouchehdahed/code/nextep_julia_study_scripts_0926/study_files/THT400_reduced_10-25_401inc_454mon_microit"
+    ],
+    "solvers": [
+        {"master": "HIGHS", "subproblem": "HIGHS"},
+        {"master": "HIGHS", "subproblem": "GLOP"},
+        {"master": "GSCIP", "subproblem": "HIGHS"},
+        {"master": "GSCIP", "subproblem": "GLOP"},
+        {"master": "XPRESS", "subproblem": "XPRESS"}
+    ],
+    "processes": [1],
+    "repeats": 1,
+    "timeout": 10800,
+    "options": {
+        "LOG_LEVEL": 0
+    }
+}

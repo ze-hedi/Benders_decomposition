@@ -68,6 +68,14 @@ public:
     std::vector<double> get_solution() const;
 
     /**
+     * @brief Dual value of each row after the last solve, in row order, all zeros without a dual
+     *  feasible solution
+     *
+     * @throws GenericSolverException if solve was not called
+     */
+    std::vector<double> get_duals() const;
+
+    /**
      * @brief Column of the variable named variable_name, -1 if there is none
      */
     int get_variable_index(const std::string& variable_name);

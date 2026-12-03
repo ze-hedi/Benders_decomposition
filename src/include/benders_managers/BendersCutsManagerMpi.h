@@ -41,6 +41,12 @@ public:
         communication_.BroadCast(data_.solution.x_cut, RANK_0);
     }
 
+    /// Subproblem data gathered at the last iteration, one map per rank. Empty out of rank 0
+    [[nodiscard]] const std::vector<SubProblemDataMap>& GetGatheredSubproblemData() const
+    {
+        return gathered_subproblem_map_;
+    }
+
     static constexpr int RANK_0 = 0;
 
 private:
@@ -52,4 +58,5 @@ private:
     const VariableMap& problem_to_id_;
     BendersRelevantIterationsData& relevantIterationData_;
     const std::vector<SubProblemNamesInCut>& subproblem_per_cut_indices_;
+    std::vector<SubProblemDataMap> gathered_subproblem_map_;
 };

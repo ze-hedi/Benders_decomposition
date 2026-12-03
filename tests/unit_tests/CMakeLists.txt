@@ -242,3 +242,17 @@ target_compile_definitions(test_plugin PRIVATE
 
 add_test(NAME test_plugin COMMAND test_plugin)
 set_property(TEST test_plugin PROPERTY LABELS unit)
+
+if(TARGET rl_data_sender)
+    add_executable(test_rl_data_sender
+            utilities/rl/test_benders_iteration_data_sender.cpp
+    )
+
+    target_link_libraries(test_rl_data_sender PRIVATE
+            rl_data_sender
+            GTest::gtest_main
+    )
+
+    add_test(NAME test_rl_data_sender COMMAND test_rl_data_sender)
+    set_property(TEST test_rl_data_sender PROPERTY LABELS unit)
+endif()

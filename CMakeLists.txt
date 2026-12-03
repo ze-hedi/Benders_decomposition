@@ -76,6 +76,16 @@ add_library(options
     src/utilities/options/BendersOptionsManager.cpp)
 target_link_libraries(options PUBLIC interfaces jsoncpp_static)
 
+# Sends the state of each iteration to the server running the RL loop (BendersRLManager, MPI only)
+find_package(CURL QUIET)
+if(CURL_FOUND)
+    add_library(rl_data_sender src/utilities/rl/BendersIterationDataSender.cpp)
+    target_link_libraries(rl_data_sender PUBLIC linear_solvers interfaces jsoncpp_static
+        PRIVATE CURL::libcurl)
+else()
+    message(STATUS "libcurl not found: rl_data_sender is not built")
+endif()
+
 add_library(logger
     src/utilities/logger/CandidateLog.cpp
     src/utilities/logger/IterationResultLog.cpp
@@ -93,9 +103,14 @@ target_link_libraries(implementations PUBLIC benders_managers logger output)
 if(BUILD_MPI)
     add_library(benders_mpi
         src/benders_managers/BendersCutsManagerMpi.cpp
+        src/benders_managers/BendersRLManager.cpp
         src/implementations/BendersMpi.cpp)
     target_link_libraries(benders_mpi PUBLIC
         implementations Boost::mpi Boost::serialization MPI::MPI_CXX)
+    if(TARGET rl_data_sender)
+        target_link_libraries(benders_mpi PRIVATE rl_data_sender)
+        target_compile_definitions(benders_mpi PRIVATE BENDERS_WITH_RL)
+    endif()
 endif()
 
 add_library(benders_builder src/utilities/input/BendersBuilder.cpp)

@@ -27,7 +27,8 @@ The constructor stores the logger, writer, math logger driver, and references to
 `OpenCsvFile()` opens the CSV in append mode for resume, truncate mode otherwise, and writes the
 header on a cold start. `CloseCsvFile()` closes it. `PrintCurrentIterationCsv()` writes the
 master row plus one row per subproblem from the cut trace, using `print_master_and_cut()` and
-`print_cut_csv()`.
+`print_cut_csv()`. Trace rows include solver-reported time and barrier, first-order, and node
+counters; `simplexiter` carries simplex iterations. See [Solve statistics](../benchmark/solve-statistics.md).
 
 ### Per-iteration orchestration
 

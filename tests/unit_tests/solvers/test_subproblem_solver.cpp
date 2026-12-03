@@ -312,6 +312,33 @@ TEST_F(SubproblemSolverTest, SolutionBeforeSolveThrows)
     EXPECT_THROW((void)subproblem.get_solution(), GenericSolverException);
 }
 
+TEST_F(SubproblemSolverTest, DualsOfBindingRowScaledByWeight)
+{
+    auto subproblem = make_subproblem(3.0);
+    subproblem.fix_linking_variables({{"x", 2.0}});
+    ASSERT_EQ(subproblem.solve(), OPTIMAL);
+
+    const auto duals = subproblem.get_duals();
+    ASSERT_EQ(duals.size(), static_cast<size_t>(subproblem.nrows()));
+    EXPECT_NEAR(duals[0], 6.0, 1e-6);
+}
+
+TEST_F(SubproblemSolverTest, DualsOfNonBindingRowAreZero)
+{
+    auto subproblem = make_subproblem();
+    subproblem.fix_linking_variables({{"x", 7.0}});
+    ASSERT_EQ(subproblem.solve(), OPTIMAL);
+
+    EXPECT_NEAR(subproblem.get_duals()[0], 0.0, 1e-6);
+}
+
+TEST_F(SubproblemSolverTest, DualsBeforeSolveThrows)
+{
+    const auto subproblem = make_subproblem();
+
+    EXPECT_THROW((void)subproblem.get_duals(), GenericSolverException);
+}
+
 TEST_F(SubproblemSolverTest, VariableIndexByName)
 {
     auto subproblem = make_subproblem();

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "benders_managers/BendersCutsManagerMpi.h"
+#include "benders_managers/BendersRLManager.h"
 #include "benders_managers/BendersSubProblemsManagerMpi.hxx"
 #include "implementations/BendersBase.h"
 #include "utilities/mpi_utilities/MpiCommunicationStrategy.h"
@@ -56,6 +57,7 @@ private:
     void step_1_solve_master();
     void step_2_solve_subproblems_and_build_cuts();
     void step_4_update_best_solution();
+    void send_iteration_data_to_rl_server();
 
     void do_solve_master_create_trace_and_update_cuts();
     void solve_master_and_create_trace();
@@ -78,4 +80,5 @@ private:
     std::vector<SubProblemNamesInCut> subproblem_per_cut_indices_;
     std::unique_ptr<BendersCutsManagerMpi> cuts_manager_;
     std::unique_ptr<BendersSubProblemsManagerMpi> subproblems_manager_;
+    BendersRLManager rl_manager_;
 };

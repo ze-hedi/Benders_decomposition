@@ -37,7 +37,10 @@ BendersMpi::BendersMpi(const BendersBaseOptions& options,
                                                           _problem_to_id,
                                                           relevantIterationData_,
                                                           master_manager_,
-                                                          subproblem_per_cut_indices_))
+                                                          subproblem_per_cut_indices_)),
+    // Only rank 0 owns the master and the gathered subproblem data
+    rl_manager_(communication_->IsMaster() ? options.RL_SERVER_URL : std::string(),
+                output_manager_.GetLogger())
 {
     // The log file is only known after construction (set_solver_log_file), so the
     // subproblems manager is built in InitializeProblems()
@@ -284,6 +287,17 @@ void BendersMpi::step_4_update_best_solution()
     }
 }
 
+void BendersMpi::send_iteration_data_to_rl_server()
+{
+    if (communication_->IsMaster() && rl_manager_.IsEnabled())
+    {
+        // One aggregated cut per group of subproblems each iteration
+        rl_manager_.SendIterationData(_data,
+                                      cuts_manager_->GetGatheredSubproblemData(),
+                                      static_cast<int>(subproblem_per_cut_indices_.size()));
+    }
+}
+
 void BendersMpi::free()
 {
     if (communication_->IsMaster())
@@ -322,6 +336,7 @@ void BendersMpi::Run()
         if (!exception_raised_)
         {
             step_4_update_best_solution();
+            send_iteration_data_to_rl_server();
         }
         _data.control.stop |= exception_raised_;
 

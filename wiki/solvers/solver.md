@@ -31,7 +31,9 @@ A `Solver` holds:
 `solve()` calls `math_opt::Solve`, warm started by `_initial_basis` when the problem is an LP,
 and maps the termination reason to the xpansion `SOLVER_STATUS` code. `get_objective_value()`
 returns the primal bound of the last solve and throws `GenericSolverException` if `solve()`
-was never called. `last_result(caller)` is the checked accessor behind the solution getters.
+was never called. `solve_stats()` reads MathOpt's statistics for that same solve, including solver
+reported time and available iteration/node counters. `last_result(caller)` is the checked
+accessor behind the solution getters.
 
 `nrows()`, `ncols()`, and `name_to_id()` expose the dimensions and the linking-variable map.
 `write_problem(filename)` writes the model as MPS, appending the `.mps` extension.
@@ -43,6 +45,7 @@ was never called. `last_result(caller)` is the checked accessor behind the solut
 | `Solver` | `Solver.h` / `.cpp` | The generic problem solver base |
 | `solve()` | `Solver.cpp` | Solves, warm started by the stored basis |
 | `get_objective_value()` | `Solver.cpp` | Primal bound of the last solve |
+| `solve_stats()` | `Solver.cpp` | Solver-reported time and counters for the last solve |
 | `variable_map_` | `Solver.h` | Linking-variable name to column |
 | `_initial_basis` | `Solver.h` | Warm-start basis for the next LP solve |
 

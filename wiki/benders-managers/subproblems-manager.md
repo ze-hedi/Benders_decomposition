@@ -51,7 +51,9 @@ Both paths run `SolveSubproblem()` per subproblem and collect the results into t
    `OnBendersMicroIterationStart` runs once, then each solve is followed by
    `OnBendersMicroIterationEnd`, and the loop repeats while the plugin sets `added_rows`
    (see [Micro-iterations](../plugin/micro-iterations.md)).
-5. Reads the cost, subgradient, simplex iterations, and solve time.
+5. Reads the cost, subgradient, simplex iterations, and solve time. Solver-reported statistics are
+   accumulated for each solve of this subproblem in the iteration, including repeated
+   micro-iteration solves; see [Solve statistics](../benchmark/solve-statistics.md).
 6. Calls `plugin_->OnBendersSubResolutionEnd()`.
 
 ### Parallelism

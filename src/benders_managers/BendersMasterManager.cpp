@@ -34,6 +34,18 @@ void BendersMasterManager::CreateMaster(
     is_empty_ = false;
 }
 
+void BendersMasterManager::CloneMasterFrom(const BendersMasterManager& other,
+                                           const std::filesystem::path& log_file,
+                                           int log_level,
+                                           Logger logger)
+{
+    master_ = other.master_->clone(log_file, log_level, alpha_col_id_mapping_);
+    variable_map_ = other.variable_map_;
+    master_path_ = other.master_path_;
+    logger_ = std::move(logger);
+    is_empty_ = false;
+}
+
 void BendersMasterManager::FreeMaster()
 {
     if (!master_)

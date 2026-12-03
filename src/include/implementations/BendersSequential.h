@@ -25,6 +25,22 @@ public:
     virtual void BuildCut();
     void InitializeProblems() override;
 
+    /**
+     * @brief Reads the master and the subproblems from their MPS. InitializeProblems() then
+     *  skips it
+     */
+    void ReadProblems();
+
+    /**
+     * @brief New run with these options and outputs, whose problems are clones of this one's
+     *  if they are read (ReadProblems()), so that they are not read again
+     */
+    [[nodiscard]] std::unique_ptr<BendersSequential> clone(
+      const BendersBaseOptions& options,
+      Logger logger,
+      std::shared_ptr<Output::OutputWriter> writer,
+      std::shared_ptr<MathLoggerDriver> mathLoggerDriver) const;
+
     [[nodiscard]] std::string BendersName() const override
     {
         return "Sequential";
@@ -38,4 +54,7 @@ protected:
 
 private:
     std::unique_ptr<BendersCutsManagerSequential> cuts_manager_;
+    bool problems_read_ = false;
+
+    void MakeSubproblemsManager();
 };

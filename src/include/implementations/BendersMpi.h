@@ -35,6 +35,23 @@ public:
     void launch() override;
     void InitializeProblems() override;
 
+    /**
+     * @brief Reads the subproblems dealt to this rank, and the master on rank 0, from their MPS.
+     *  InitializeProblems() then skips it. Unlike InitializeProblems(), it does not communicate
+     */
+    void ReadProblems();
+
+    /**
+     * @brief New run with these options, outputs and communicator, whose problems are clones of
+     *  this one's if they are read (ReadProblems()), so that they are not read again
+     */
+    [[nodiscard]] std::unique_ptr<BendersMpi> clone(
+      const BendersBaseOptions& options,
+      Logger logger,
+      std::shared_ptr<Output::OutputWriter> writer,
+      mpi::communicator world,
+      std::shared_ptr<MathLoggerDriver> mathLoggerDriver) const;
+
     [[nodiscard]] std::string BendersName() const override
     {
         return "Benders mpi";
@@ -69,7 +86,7 @@ private:
     [[nodiscard]] std::vector<SubProblemNamesInCut> get_subs_per_cut(
       const std::vector<SubProblemNamesInCut>& gathered_subs_per_proc) const;
 
-    void BuildMasterProblem();
+    void MakeSubproblemsManager();
 
     /// Sets exception_raised_ on every rank as soon as one of them reports
     /// success == 0
@@ -78,6 +95,8 @@ private:
 
     std::shared_ptr<MpiCommunicationStrategy> communication_;
     std::vector<SubProblemNamesInCut> subproblem_per_cut_indices_;
+    SubProblemNamesInCut subs_per_proc_; /*!< subproblems dealt to this rank, with the rank */
+    bool problems_read_ = false;
     std::unique_ptr<BendersCutsManagerMpi> cuts_manager_;
     std::unique_ptr<BendersSubProblemsManagerMpi> subproblems_manager_;
     BendersRLManager rl_manager_;

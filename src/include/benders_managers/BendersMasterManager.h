@@ -30,6 +30,14 @@ public:
                       double master_solution_tolerance,
                       const std::map<int, double>& subproblem_cut_coefficient_tolerance);
     void FreeMaster();
+
+    /**
+     * @brief Takes a clone of other's master, instead of reading the MPS
+     */
+    void CloneMasterFrom(const BendersMasterManager& other,
+                         const std::filesystem::path& log_file,
+                         int log_level,
+                         Logger logger);
     [[nodiscard]] bool IsEmpty() const;
     [[nodiscard]] MasterSolver* Master() const;
 

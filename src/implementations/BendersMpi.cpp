@@ -46,7 +46,43 @@ BendersMpi::BendersMpi(const BendersBaseOptions& options,
     // subproblems manager is built in InitializeProblems()
 }
 
-void BendersMpi::InitializeProblems()
+std::unique_ptr<BendersMpi> BendersMpi::clone(const BendersBaseOptions& options,
+                                              Logger logger,
+                                              std::shared_ptr<Output::OutputWriter> writer,
+                                              mpi::communicator world,
+                                              std::shared_ptr<MathLoggerDriver> mathLoggerDriver)
+  const
+{
+    // coupling_map_ no longer holds the master, which the constructor expects
+    auto coupling_map = coupling_map_;
+    coupling_map[_options.MASTER_NAME] = master_variable_map_;
+    auto copy = std::make_unique<BendersMpi>(options,
+                                             coupling_map,
+                                             std::move(logger),
+                                             std::move(writer),
+                                             std::move(world),
+                                             std::move(mathLoggerDriver));
+    copy->solver_log_file_ = solver_log_file_;
+    if (problems_read_)
+    {
+        copy->MakeSubproblemsManager();
+        // PER_SUB mode trims the coupling map to this rank's subproblems
+        copy->coupling_map_ = coupling_map_;
+        copy->subproblems_manager_->CloneSubproblemsFrom(*subproblems_manager_);
+        copy->subs_per_proc_ = subs_per_proc_;
+        if (communication_->IsMaster())
+        {
+            copy->master_manager_.CloneMasterFrom(master_manager_,
+                                                  copy->solver_log_file_,
+                                                  copy->_options.LOG_LEVEL,
+                                                  copy->output_manager_.GetLogger());
+        }
+        copy->problems_read_ = true;
+    }
+    return copy;
+}
+
+void BendersMpi::MakeSubproblemsManager()
 {
     subproblems_manager_ = std::make_unique<BendersSubProblemsManagerMpi>(
       _data,
@@ -60,16 +96,35 @@ void BendersMpi::InitializeProblems()
     // PER_SUB mode
     subproblems_manager_->MatchProblemToId();
     _problem_to_id = subproblems_manager_->GetProblemToId();
-    auto subs_per_proc = subproblems_manager_->DistributeSubproblems(communication_->Rank(),
-                                                                     communication_->WorldSize());
+}
+
+void BendersMpi::ReadProblems()
+{
+    MakeSubproblemsManager();
+    subs_per_proc_ = subproblems_manager_->DistributeSubproblems(communication_->Rank(),
+                                                                 communication_->WorldSize());
+    if (communication_->IsMaster())
+    {
+        InitializeMasterProblem();
+    }
+    problems_read_ = true;
+}
+
+void BendersMpi::InitializeProblems()
+{
+    if (!problems_read_)
+    {
+        ReadProblems();
+    }
 
     std::vector<SubProblemNamesInCut> gathered_subs_per_proc;
-    communication_->Gather(subs_per_proc, gathered_subs_per_proc, RANK_0);
+    communication_->Gather(subs_per_proc_, gathered_subs_per_proc, RANK_0);
     if (communication_->IsMaster())
     {
         subproblem_per_cut_indices_ = get_subs_per_cut(gathered_subs_per_proc);
+        // The cuts only bound the sum of the alphas of a group: equal alphas split it evenly
+        master_manager_.AddAlphasFixingConstraints(subproblem_per_cut_indices_, _problem_to_id);
     }
-    BuildMasterProblem();
 }
 
 std::vector<SubProblemNamesInCut> BendersMpi::get_subs_per_cut(
@@ -119,16 +174,6 @@ std::vector<SubProblemNamesInCut> BendersMpi::get_subs_per_cut(
         cuts.emplace_back(std::move(cut));
     }
     return cuts;
-}
-
-void BendersMpi::BuildMasterProblem()
-{
-    if (communication_->IsMaster())
-    {
-        InitializeMasterProblem();
-        // The cuts only bound the sum of the alphas of a group: equal alphas split it evenly
-        master_manager_.AddAlphasFixingConstraints(subproblem_per_cut_indices_, _problem_to_id);
-    }
 }
 
 void BendersMpi::step_1_solve_master()

@@ -25,7 +25,36 @@ BendersSequential::BendersSequential(const BendersBaseOptions& options,
     // manager is built in InitializeProblems()
 }
 
-void BendersSequential::InitializeProblems()
+std::unique_ptr<BendersSequential> BendersSequential::clone(
+  const BendersBaseOptions& options,
+  Logger logger,
+  std::shared_ptr<Output::OutputWriter> writer,
+  std::shared_ptr<MathLoggerDriver> mathLoggerDriver) const
+{
+    // coupling_map_ no longer holds the master, which the constructor expects
+    auto coupling_map = coupling_map_;
+    coupling_map[_options.MASTER_NAME] = master_variable_map_;
+    auto copy = std::make_unique<BendersSequential>(options,
+                                                    coupling_map,
+                                                    std::move(logger),
+                                                    std::move(writer),
+                                                    std::move(mathLoggerDriver));
+    copy->solver_log_file_ = solver_log_file_;
+    if (problems_read_)
+    {
+        copy->MakeSubproblemsManager();
+        copy->subproblems_manager_->CloneSubproblemsFrom(*subproblems_manager_);
+        copy->_problem_to_id = copy->subproblems_manager_->GetProblemToId();
+        copy->master_manager_.CloneMasterFrom(master_manager_,
+                                              copy->solver_log_file_,
+                                              copy->_options.LOG_LEVEL,
+                                              copy->output_manager_.GetLogger());
+        copy->problems_read_ = true;
+    }
+    return copy;
+}
+
+void BendersSequential::MakeSubproblemsManager()
 {
     subproblems_manager_ = std::make_unique<BendersSubProblemsManagerSequential>(
       _data,
@@ -37,6 +66,27 @@ void BendersSequential::InitializeProblems()
       benders_plugin_);
     subproblems_manager_->MatchProblemToId();
     _problem_to_id = subproblems_manager_->GetProblemToId();
+}
+
+void BendersSequential::ReadProblems()
+{
+    MakeSubproblemsManager();
+    InitializeMasterProblem();
+    // With PER_SUB, workers are re-created from disk at each iteration: loading them all here
+    // would defeat the cache
+    if (_options.CACHE_PROBLEMS == CacheProblems::NO_CACHE)
+    {
+        subproblems_manager_->DistributeSubproblems();
+    }
+    problems_read_ = true;
+}
+
+void BendersSequential::InitializeProblems()
+{
+    if (!problems_read_)
+    {
+        ReadProblems();
+    }
 
     std::vector<SubProblemNamesInCut> subproblem_per_cut_indices;
 
@@ -66,18 +116,10 @@ void BendersSequential::InitializeProblems()
         }
     }
 
-    InitializeMasterProblem();
     // The cuts only bound the sum of the alphas of a group: equal alphas split it evenly
     master_manager_.AddAlphasFixingConstraints(subproblem_per_cut_indices, _problem_to_id);
 
     cuts_manager_->SetSubproblemPerCutIndices(std::move(subproblem_per_cut_indices));
-
-    // With PER_SUB, workers are re-created from disk at each iteration: loading them all here
-    // would defeat the cache
-    if (_options.CACHE_PROBLEMS == CacheProblems::NO_CACHE)
-    {
-        subproblems_manager_->DistributeSubproblems();
-    }
 }
 
 void BendersSequential::free()

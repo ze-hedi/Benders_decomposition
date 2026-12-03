@@ -132,6 +132,22 @@ target_link_libraries(test_benders_builder PRIVATE
 add_test(NAME test_benders_builder COMMAND test_benders_builder)
 set_property(TEST test_benders_builder PROPERTY LABELS unit)
 
+add_executable(test_benders_parallel_runner
+        implementations/test_benders_parallel_runner.cpp
+)
+
+target_link_libraries(test_benders_parallel_runner PRIVATE
+        benders_builder
+        GTest::gtest_main
+)
+
+target_compile_definitions(test_benders_parallel_runner PRIVATE
+        TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data"
+)
+
+add_test(NAME test_benders_parallel_runner COMMAND test_benders_parallel_runner)
+set_property(TEST test_benders_parallel_runner PROPERTY LABELS unit)
+
 if(BUILD_MPI)
     add_executable(test_mpi_setup
             mpi/test_mpi_setup.cpp
@@ -188,6 +204,24 @@ if(BUILD_MPI)
     )
 
     add_mpi_test(test_benders_cuts_manager_mpi 2)
+endif()
+
+if(BUILD_MPI)
+    add_executable(test_benders_parallel_runner_mpi
+            mpi/test_benders_parallel_runner_mpi.cpp
+    )
+
+    target_link_libraries(test_benders_parallel_runner_mpi PRIVATE
+            benders_builder
+            GTest::gtest
+    )
+
+    target_compile_definitions(test_benders_parallel_runner_mpi PRIVATE
+            TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data"
+    )
+
+    # 2 processes: uneven split (2 + 1 subproblems)
+    add_mpi_test(test_benders_parallel_runner_mpi 2)
 endif()
 
 if(BUILD_MPI)

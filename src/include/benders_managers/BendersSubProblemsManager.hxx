@@ -504,6 +504,18 @@ public:
         return subproblems_;
     }
 
+    /**
+     * @brief Takes clones of other's subproblems, instead of reading their MPS
+     */
+    void CloneSubproblemsFrom(const BendersSubProblemsManager& other)
+    {
+        for (const auto& [name, subproblem]: other.subproblem_map_)
+        {
+            subproblem_map_[name] = subproblem->clone(log_file_, options_.LOG_LEVEL);
+        }
+        subproblems_ = other.subproblems_;
+    }
+
     const VariableMap& GetProblemToId() const
     {
         return problem_to_id_;

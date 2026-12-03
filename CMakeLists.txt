@@ -113,12 +113,16 @@ if(BUILD_MPI)
     endif()
 endif()
 
-add_library(benders_builder src/utilities/input/BendersBuilder.cpp)
+add_library(benders_builder src/utilities/input/BendersBuilder.cpp
+    src/implementations/BendersParallelRunner.cpp)
 target_link_libraries(benders_builder PUBLIC options implementations)
 target_link_libraries(benders_builder PUBLIC benders_mpi)
 
 add_executable(benders src/main.cpp)
 target_link_libraries(benders PRIVATE benders_builder)
+
+add_executable(benders_parallel src/main_parallel.cpp)
+target_link_libraries(benders_parallel PRIVATE benders_builder)
 
 include(CTest)
 if(BUILD_TESTING)

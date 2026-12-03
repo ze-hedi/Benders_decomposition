@@ -341,3 +341,52 @@ TEST_F(MasterSolverTest, WriteBasisWithoutBasisWritesNothing)
 
     EXPECT_FALSE(fs::exists(basis));
 }
+
+// ---------------------------------------------------------------------------
+// Clone
+// ---------------------------------------------------------------------------
+
+TEST_F(MasterSolverTest, CloneKeepsAlphasAndFillsItsMapping)
+{
+    const auto master = mip_master();
+    AlphaCOlIDMapping copy_mapping;
+
+    const auto copy = master->clone(output_dir_ / "copy.log", 1, copy_mapping);
+
+    EXPECT_EQ(copy->ncols(), master->ncols());
+    EXPECT_EQ(copy->nrows(), master->nrows());
+    EXPECT_EQ(copy->alpha_id(), master->alpha_id());
+    EXPECT_EQ(copy->subproblem_alpha_ids(), master->subproblem_alpha_ids());
+    EXPECT_EQ(copy->int_var_ids(), master->int_var_ids());
+    EXPECT_EQ(copy->id_to_name(), master->id_to_name());
+    EXPECT_TRUE(copy->is_mip());
+    EXPECT_EQ(copy_mapping, mapping_);
+}
+
+TEST_F(MasterSolverTest, CloneKeepsCutsAndSolvesLikeOriginal)
+{
+    const auto master = mip_master();
+    bound_alphas(*master);
+    AlphaCOlIDMapping copy_mapping;
+
+    const auto copy = master->clone("", 0, copy_mapping);
+
+    EXPECT_EQ(copy->nrows(), master->nrows());
+    ASSERT_EQ(copy->solve(), OPTIMAL);
+    EXPECT_NEAR(copy->get_objective_value(), -23.0, 1e-6);
+}
+
+TEST_F(MasterSolverTest, CloneIsIndependentOfOriginal)
+{
+    const auto master = mip_master();
+    bound_alphas(*master);
+    AlphaCOlIDMapping copy_mapping;
+    const auto copy = master->clone("", 0, copy_mapping);
+
+    // x1 <= 0 in the copy only
+    copy->chg_bounds({0}, {'U'}, {0.0});
+
+    EXPECT_NE(copy->get_ub()[0], master->get_ub()[0]);
+    ASSERT_EQ(master->solve(), OPTIMAL);
+    EXPECT_NEAR(master->get_objective_value(), -23.0, 1e-6);
+}

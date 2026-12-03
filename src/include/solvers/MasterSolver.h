@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,17 @@ public:
                  double master_solution_tolerance,
                  const std::map<int, double>& subproblem_cut_coefficient_tolerance,
                  AlphaCOlIDMapping& alpha_col_id_mapping);
+
+    /**
+     * @brief Independent copy of this master, current cuts included, without reading the MPS
+     *  again. To run several Benders in parallel, clone them all before any of them solves
+     *
+     * @param alpha_col_id_mapping : the copy's alpha mapping, filled with this master's one
+     */
+    [[nodiscard]] std::unique_ptr<MasterSolver> clone(const std::filesystem::path& log_file,
+                                                      int log_level,
+                                                      AlphaCOlIDMapping& alpha_col_id_mapping)
+        const;
 
     void add_rows(const solver_utils::ConstraintsToAdd& rows);
     void add_cols(const solver_utils::VariablesToAdd& cols);
@@ -102,6 +114,11 @@ public:
     [[nodiscard]] const std::vector<int>& int_var_ids() const;
 
 private:
+    MasterSolver(const MasterSolver& other,
+                 const std::filesystem::path& log_file,
+                 int log_level,
+                 AlphaCOlIDMapping& alpha_col_id_mapping);
+
     RestartMode restart_mode_;
     int subproblems_count_;
     Int2Str id_to_name_;       /*!< name of each candidate, by column */

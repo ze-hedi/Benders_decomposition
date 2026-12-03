@@ -32,6 +32,14 @@ public:
                      const VariableMap& variable_map,
                      double weight);
 
+    /**
+     * @brief Independent copy of this subproblem (weighted objective, fixed linking variables
+     *  and added rows included), without reading the MPS again. To run several Benders in
+     *  parallel, clone them all before any of them solves
+     */
+    [[nodiscard]] std::unique_ptr<SubproblemSolver> clone(const std::filesystem::path& log_file,
+                                                          int log_level) const;
+
     [[nodiscard]] int simplex_iterations() const;
 
     /**
@@ -97,6 +105,10 @@ public:
     void AddRow(const SolverRepresentedRows& row);
 
 private:
+    SubproblemSolver(const SubproblemSolver& other,
+                     const std::filesystem::path& log_file,
+                     int log_level);
+
     void check_is_lp() const;
     void scale_objective(double factor);
 };

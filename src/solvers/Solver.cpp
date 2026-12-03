@@ -27,6 +27,31 @@ Solver::Solver(const std::filesystem::path& mps_path,
                                   { return _model->is_integer(var); });
 }
 
+Solver::Solver(const Solver& other, const std::filesystem::path& log_file, int log_level):
+    _solver_type(other._solver_type),
+    _model(other._model->Clone()),
+    _is_mip(other._is_mip),
+    variable_map_(other.variable_map_)
+{
+    if (log_level > 0 && !log_file.empty())
+    {
+        _log_stream.open(log_file, std::ofstream::out | std::ofstream::app);
+        args_.message_callback = math_opt::PrinterMessageCallback(_log_stream);
+    }
+    args_.parameters = other.args_.parameters;
+    // The clone keeps the ids, but Variable and LinearConstraint point to their model
+    _variables.reserve(other._variables.size());
+    for (const auto& var: other._variables)
+    {
+        _variables.push_back(_model->variable(var.id()));
+    }
+    _constraints.reserve(other._constraints.size());
+    for (const auto& constraint: other._constraints)
+    {
+        _constraints.push_back(_model->linear_constraint(constraint.id()));
+    }
+}
+
 int Solver::solve()
 {
     // A basis only warm starts an LP solve. It is consumed on use: args_ is kept between

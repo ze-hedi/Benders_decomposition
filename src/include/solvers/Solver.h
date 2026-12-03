@@ -70,6 +70,15 @@ protected:
            const VariableMap& variable_map);
 
     /**
+     * @brief Deep copy of other's model, linear in its size, without reading the MPS again.
+     *  The last solve and the warm start basis are not copied: they refer to other's model
+     *
+     * @param log_file : solver output of the copy is appended to it when log_level > 0
+     * @param log_level : 0 ignores the solver output
+     */
+    Solver(const Solver& other, const std::filesystem::path& log_file, int log_level);
+
+    /**
      * @throws GenericSolverException if solve was not called
      */
     [[nodiscard]] const math_opt::SolveResult& last_result(const char* caller) const;

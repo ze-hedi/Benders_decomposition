@@ -40,6 +40,33 @@ MasterSolver::MasterSolver(const std::filesystem::path& log_file,
     set_master_only_var_ids();
 }
 
+MasterSolver::MasterSolver(const MasterSolver& other,
+                           const std::filesystem::path& log_file,
+                           int log_level,
+                           AlphaCOlIDMapping& alpha_col_id_mapping):
+    Solver(other, log_file, log_level),
+    restart_mode_(other.restart_mode_),
+    subproblems_count_(other.subproblems_count_),
+    id_to_name_(other.id_to_name_),
+    master_solution_tolerance_(other.master_solution_tolerance_),
+    subproblem_tolerance_(other.subproblem_tolerance_),
+    alpha_col_id_mapping_(alpha_col_id_mapping),
+    alpha_id_(other.alpha_id_),
+    subproblem_alpha_ids_(other.subproblem_alpha_ids_),
+    master_only_var_ids_(other.master_only_var_ids_),
+    int_var_ids_(other.int_var_ids_)
+{
+    alpha_col_id_mapping_ = other.alpha_col_id_mapping_;
+}
+
+std::unique_ptr<MasterSolver> MasterSolver::clone(const std::filesystem::path& log_file,
+                                                  int log_level,
+                                                  AlphaCOlIDMapping& alpha_col_id_mapping) const
+{
+    return std::unique_ptr<MasterSolver>(
+        new MasterSolver(*this, log_file, log_level, alpha_col_id_mapping));
+}
+
 void MasterSolver::add_rows(const solver_utils::ConstraintsToAdd& rows)
 {
     const size_t newrows = rows.qrtype.size();

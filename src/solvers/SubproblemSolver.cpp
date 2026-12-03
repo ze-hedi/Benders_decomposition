@@ -17,6 +17,19 @@ SubproblemSolver::SubproblemSolver(const std::filesystem::path& mps_path,
     scale_objective(weight);
 }
 
+SubproblemSolver::SubproblemSolver(const SubproblemSolver& other,
+                                   const std::filesystem::path& log_file,
+                                   int log_level):
+    Solver(other, log_file, log_level)
+{
+}
+
+std::unique_ptr<SubproblemSolver> SubproblemSolver::clone(const std::filesystem::path& log_file,
+                                                          int log_level) const
+{
+    return std::unique_ptr<SubproblemSolver>(new SubproblemSolver(*this, log_file, log_level));
+}
+
 int SubproblemSolver::simplex_iterations() const
 {
     return static_cast<int>(last_result("simplex_iterations").solve_stats.simplex_iterations);

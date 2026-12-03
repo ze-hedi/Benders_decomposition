@@ -437,3 +437,46 @@ TEST_F(SubproblemSolverTest, WrittenProblemKeepsWeightedObjective)
     ASSERT_EQ(reread.solve(), OPTIMAL);
     EXPECT_NEAR(reread.get_objective_value(), 18.0, 1e-6);
 }
+
+// ---------------------------------------------------------------------------
+// Clone
+// ---------------------------------------------------------------------------
+
+TEST_F(SubproblemSolverTest, CloneKeepsWeightedObjectiveAndFixedLinkingVariables)
+{
+    auto subproblem = make_subproblem(3.0);
+    subproblem.fix_linking_variables({{"x", 2.0}});
+
+    const auto copy = subproblem.clone("", 0);
+
+    EXPECT_EQ(copy->get_col_names(), subproblem.get_col_names());
+    EXPECT_EQ(copy->nrows(), subproblem.nrows());
+    EXPECT_EQ(copy->name_to_id(), subproblem.name_to_id());
+    ASSERT_EQ(copy->solve(), OPTIMAL);
+    EXPECT_NEAR(copy->get_objective_value(), 18.0, 1e-6);
+}
+
+TEST_F(SubproblemSolverTest, CloneIsIndependentOfOriginal)
+{
+    auto subproblem = make_subproblem();
+    subproblem.fix_linking_variables({{"x", 2.0}});
+    const auto copy = subproblem.clone("", 0);
+
+    copy->fix_linking_variables({{"x", 4.0}});
+    ASSERT_EQ(copy->solve(), OPTIMAL);
+    ASSERT_EQ(subproblem.solve(), OPTIMAL);
+
+    EXPECT_NEAR(subproblem.get_objective_value(), 6.0, 1e-6);
+    EXPECT_NEAR(copy->get_objective_value(), 2.0, 1e-6);
+}
+
+TEST_F(SubproblemSolverTest, CloneDoesNotKeepTheLastSolve)
+{
+    auto subproblem = make_subproblem();
+    subproblem.fix_linking_variables({{"x", 2.0}});
+    ASSERT_EQ(subproblem.solve(), OPTIMAL);
+
+    const auto copy = subproblem.clone("", 0);
+
+    EXPECT_THROW((void)copy->get_objective_value(), GenericSolverException);
+}

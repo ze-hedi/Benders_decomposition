@@ -222,6 +222,13 @@ set_target_properties(dummy_micro_iterations_plugin PROPERTIES
         WINDOWS_EXPORT_ALL_SYMBOLS ON
 )
 
+# The e2e study ieee96_micro_it loads it from its plugin_inputs folder
+add_custom_command(TARGET dummy_micro_iterations_plugin POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        $<TARGET_FILE:dummy_micro_iterations_plugin>
+        ${PROJECT_SOURCE_DIR}/tests/e_2_e_infra/data_test/ieee96_micro_it/plugin_inputs/
+)
+
 add_executable(test_plugin
         plugin/test_plugin.cpp
 )

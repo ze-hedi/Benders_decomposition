@@ -17,7 +17,6 @@ tests/e_2_e_infra/
 │       ├── master.mps
 │       ├── sub/*.mps         # subproblems, as named in structure.txt
 │       └── structure.txt     # "<problem> <linking var> <column id>" per line
-├── e_2_e_study_cases/        # ieee96_micro_it (micro-iterations, to be reworked)
 └── cucumber/features/
     ├── *.feature             # Gherkin scenarios
     ├── environment.py        # behave hooks: temp dir per scenario
@@ -110,6 +109,7 @@ stripped:
 |---|---|---|
 | `Benders_handle_mixed_order_of_var` | `Benders.feature` | mixed master/sub variable order |
 | `ieee96_base` | `benders_resume_modes.feature`, `benders_aggreg_cuts.feature` | resume / hot_start, cuts per iteration / cache levels / MPI |
+| `ieee96_micro_it` | `benders_micro_iterations.feature` | ieee96_base with the security constraints added by the plugin |
 | `test_cut_aggregation_ieee96_10inc` | (unused) | |
 | `mini_instance_LP` | (none, used by `docs/example.md`) | options file is `options_default.json` |
 
@@ -120,12 +120,13 @@ Compatibility changes vs upstream:
 - `Benders_handle_mixed_order_of_var`: legacy `GAP` renamed to `ABSOLUTE_GAP`
 - `benders_aggreg_cuts.feature` sets `NB_CUTS_PER_ITER` (upstream's
   `BATCH_SIZE` is ignored by this port)
-- Micro-iterations: `benders_micro_iterations.feature` runs
-  `e_2_e_study_cases/ieee96_micro_it` (tagged `@noci`), the micro-iteration
-  version of an ieee96 study (8 subproblems, 30 incidents, 40 monitored lines). The plugin library is not in the
-  repository (`*.so` is git-ignored): it must be put at
-  `plugin_inputs/cpp_plugin.so` in that study before running. Not ported: `ieee96_micro_it_skeleton_study` (COMPACT is not
-  supported) and `micro_it_mem_optim_study`
+- Micro-iterations: `ieee96_micro_it` loads the dummy plugin of the unit tests
+  (`tests/unit_tests/plugin/DummyMicroIterationsPlugin.cpp`), which the build copies
+  to its `plugin_inputs/` (the `.so` is git-ignored): build before running the
+  feature. The plugin replays the constraints listed in
+  `sub_<s>_master_<it>_micro_<micro_it>.txt`. Not ported:
+  `ieee96_micro_it_skeleton_study` (COMPACT is not supported) and
+  `micro_it_mem_optim_study`
 - Not ported: pipeline
   studies (`examples/`, `trajectory`, `sensitivity`, ... — they need lpnamer,
   the Antares simulator and launch.py)

@@ -1,28 +1,33 @@
 Feature: Benders with micro-iterations
 
   # Port of the micro-iterations scenarios of antares-xpansion's
-  # benders_memory_and_micro_iterations.feature, on ieee96_micro_it: the micro-iteration
-  # version of an ieee96 study (8 subproblems sub_10 to
-  # sub_17, 30 incidents, 40 monitored lines: minimal subproblems in sub/, security
-  # constraints in constraints/, added by the plugin).
+  # benders_memory_and_micro_iterations.feature. data_test/ieee96_micro_it is
+  # data_test/ieee96_base with the security constraints taken out of the subproblems
+  # (sub/) and put in constraints/: the plugin adds them back, so Benders must find the
+  # optimum of ieee96_base.
   #
-  # The plugin library is not in the repository: put it at
-  # e_2_e_study_cases/ieee96_micro_it/plugin_inputs/cpp_plugin.so (micro_iterations_config.json)
-  # before running (it is git-ignored). Tagged @noci for that reason.
-  #
-  # Expected costs: the non micro-iteration study also finds 0, with
-  # HiGHS on 3 processes, and the plugin adds no constraint on it.
-  @micro_iterations @noci
-  Scenario Outline: Benders with micro-iterations solves ieee96_micro_it, regardless of cache level and warm start
-    Given the study path is "e_2_e_study_cases/ieee96_micro_it"
-    And solver is "highs"
+  # The plugin is the dummy one of the unit tests (tests/unit_tests/plugin): the build
+  # copies it to plugin_inputs/. It replays the constraints that the real plugin returned
+  # on this study, listed in sub_<s>_master_<it>_micro_<micro_it>.txt.
+  @micro_iterations
+  Scenario Outline: Benders with micro-iterations finds the optimum of ieee96_base, regardless of cache level and warm start
+    Given the study path is "data_test/ieee96_micro_it"
     And the cache problems level is <cache_level>
     And the warm start is <warm_start>
     When I run benders with <procs> proc(s)
     Then the simulation succeeds
     And the problem_status is "OPTIMAL"
-    And the expected overall cost is 0
-    And the expected investment cost is 0
+    And the expected overall cost is 1.630789302019473
+    And the expected investment cost is 1.6307893020221784
+    And the solution is
+      | variable          | value |
+      | z[LINE-107-108_0] | 0.0   |
+      | z[LINE-115-116_0] | 0.0   |
+      | z[LINE-116-117_0] | 0.0   |
+      | z[LINE-128-203_0] | 0.0   |
+      | z[LINE-216-219_0] | 0.0   |
+      | z[LINE-330-213]   | 0.0   |
+      | z[LINE-330-319]   | 1.0   |
 
     Examples:
       | cache_level | warm_start | procs |

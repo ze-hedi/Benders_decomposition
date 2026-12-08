@@ -6,8 +6,8 @@ __pycache__/
 .venv-docs/
 site/
 
-# Micro-iterations plugin libraries, provided locally
-tests/e_2_e_infra/e_2_e_study_cases/*/plugin_inputs/*.so
+# Micro-iterations dummy plugin, copied into the e2e study by the build
+tests/e_2_e_infra/data_test/*/plugin_inputs/*.so
 
 # Local agent session logs
 .otto-sessions/

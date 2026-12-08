@@ -17,7 +17,7 @@ tests/e_2_e_infra/
 │       ├── master.mps
 │       ├── sub/*.mps         # subproblems, as named in structure.txt
 │       └── structure.txt     # "<problem> <linking var> <column id>" per line
-├── e_2_e_study_cases/        # ieee96 studies, with and without micro-iterations
+├── e_2_e_study_cases/        # ieee96_micro_it (micro-iterations, to be reworked)
 └── cucumber/features/
     ├── *.feature             # Gherkin scenarios
     ├── environment.py        # behave hooks: temp dir per scenario
@@ -109,9 +109,9 @@ stripped:
 | study | used by | notes |
 |---|---|---|
 | `Benders_handle_mixed_order_of_var` | `Benders.feature` | mixed master/sub variable order |
-| `ieee96_base` | `benders_resume_modes.feature` | resume / hot_start |
-| `test_cut_aggregation_ieee96_10inc` | `benders_aggreg_cuts.feature` | cuts per iteration / cache levels / MPI |
-| `mini_instance_{LP,MIP,INFEAS,UNBOUNDED}` | (future features) | options file is `options_default.json` |
+| `ieee96_base` | `benders_resume_modes.feature`, `benders_aggreg_cuts.feature` | resume / hot_start, cuts per iteration / cache levels / MPI |
+| `test_cut_aggregation_ieee96_10inc` | (unused) | |
+| `mini_instance_LP` | (none, used by `docs/example.md`) | options file is `options_default.json` |
 
 Compatibility changes vs upstream:
 
@@ -122,8 +122,7 @@ Compatibility changes vs upstream:
   `BATCH_SIZE` is ignored by this port)
 - Micro-iterations: `benders_micro_iterations.feature` runs
   `e_2_e_study_cases/ieee96_micro_it` (tagged `@noci`), the micro-iteration
-  version of `e_2_e_study_cases/ieee96_10-25_65inc_67mon` (both: ieee96, 8
-  subproblems, 30 incidents, 40 monitored lines). The plugin library is not in the
+  version of an ieee96 study (8 subproblems, 30 incidents, 40 monitored lines). The plugin library is not in the
   repository (`*.so` is git-ignored): it must be put at
   `plugin_inputs/cpp_plugin.so` in that study before running. Not ported: `ieee96_micro_it_skeleton_study` (COMPACT is not
   supported) and `micro_it_mem_optim_study`

@@ -2,7 +2,7 @@ Feature: Benders with micro-iterations
 
   # Port of the micro-iterations scenarios of antares-xpansion's
   # benders_memory_and_micro_iterations.feature, on ieee96_micro_it: the micro-iteration
-  # version of e_2_e_study_cases/ieee96_10-25_65inc_67mon (ieee96, 8 subproblems sub_10 to
+  # version of an ieee96 study (8 subproblems sub_10 to
   # sub_17, 30 incidents, 40 monitored lines: minimal subproblems in sub/, security
   # constraints in constraints/, added by the plugin).
   #
@@ -10,7 +10,7 @@ Feature: Benders with micro-iterations
   # e_2_e_study_cases/ieee96_micro_it/plugin_inputs/cpp_plugin.so (micro_iterations_config.json)
   # before running (it is git-ignored). Tagged @noci for that reason.
   #
-  # Expected costs: the non micro-iteration study (ieee96_10-25_65inc_67mon) also finds 0, with
+  # Expected costs: the non micro-iteration study also finds 0, with
   # HiGHS on 3 processes, and the plugin adds no constraint on it.
   @micro_iterations @noci
   Scenario Outline: Benders with micro-iterations solves ieee96_micro_it, regardless of cache level and warm start

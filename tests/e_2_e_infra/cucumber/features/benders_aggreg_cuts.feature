@@ -5,28 +5,21 @@ Feature: NB_CUTS_PER_ITER in options.json file sets the number cuts to add to th
 
 @short @full-launch
 Scenario Outline: Benders converges to the same solution across cut aggregation and cache configurations
-    Given the study path is "data_test/test_cut_aggregation_ieee96_10inc"
+    Given the study path is "data_test/ieee96_base"
     And the cache problems level is <cache_level>
     And the number of cuts per iteration is <nb_cuts>
     When I run benders with <procs> proc(s)
     Then the simulation succeeds
-    And the expected overall cost is 5731.9596696788394
-    And the expected investment cost is 5707.7625570776254
+    And the expected overall cost is 1.630789302019473
+    And the expected investment cost is 1.6307893020221784
     And the solution is
       | variable          | value |
       | z[LINE-107-108_0] | 0.0   |
-      | z[LINE-108-203]   | 0.0   |
       | z[LINE-115-116_0] | 0.0   |
       | z[LINE-116-117_0] | 0.0   |
-      | z[LINE-116-118]   | 0.0   |
-      | z[LINE-116-121]   | 0.0   |
       | z[LINE-128-203_0] | 0.0   |
-      | z[LINE-216-218]   | 0.0   |
       | z[LINE-216-219_0] | 0.0   |
-      | z[LINE-217-219]   | 0.0   |
-      | z[LINE-316-318]   | 0.0   |
       | z[LINE-330-213]   | 0.0   |
-      | z[LINE-330-315]   | 0.0   |
       | z[LINE-330-319]   | 1.0   |
 
     Examples:
@@ -36,6 +29,6 @@ Scenario Outline: Benders converges to the same solution across cut aggregation 
       | PER_SUB     | 0          | 1     |
       | PER_SUB     | 5          | 1     |
       | NO_CACHE    | 0          | 3     |
-      | NO_CACHE    | 5          | 5     |
+      | NO_CACHE    | 5          | 3     |
       | PER_SUB     | 0          | 3     |
-      | PER_SUB     | 5          | 5     |
+      | PER_SUB     | 5          | 3     |

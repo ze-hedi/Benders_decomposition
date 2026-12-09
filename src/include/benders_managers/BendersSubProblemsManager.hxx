@@ -236,9 +236,20 @@ public:
                               {
                                   PlainData::SubProblemData subproblem_data;
                                   const auto& [name, worker] = kvp;
-                                  SolveSubproblem(subproblem_data, name, worker, nullptr);
+                                  // math_opt::Solve builds a new solver at each call: keeping the
+                                  // worker alive does not warm start it, its basis must be passed
+                                // SolveSubproblem(subproblem_data,name, worker, nullptr) ; 
+
+#if 1
+                                  SolveSubproblem(subproblem_data,
+                                                  name,
+                                                  worker,
+                                                  [this, &name, &worker]
+                                                  { TryRestoreSubproblemBasis(name, worker); });
                                   post_solve_hook(name, subproblem_data, worker);
 
+                                  StoreSubproblemBasis(name, worker);
+#endif 
                                   std::lock_guard guard(m);
                                   subproblem_data_map[name] = subproblem_data;
                               }

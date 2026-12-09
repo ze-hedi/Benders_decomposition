@@ -533,17 +533,23 @@ TEST_F(BendersSubProblemsManagerTest, PerSub_RestoredBasisFits_NoWarning)
     EXPECT_TRUE(logger_->messages.empty());
 }
 
-TEST_F(BendersSubProblemsManagerTest, NoCache_NoWarmStart)
+TEST_F(BendersSubProblemsManagerTest, NoCache_WarmStartsFromPreviousBasis)
 {
     use_warm_start_subproblem(10);
-    auto manager = make_manager();
-    manager->DistributeSubproblems();
+    auto warm_manager = make_manager();
+    warm_manager->DistributeSubproblems();
+    solve(*warm_manager);
+    data_.solution.x_cut = {{"x0", 12}};
+    const auto warm = solve(*warm_manager).at("warm.mps");
 
-    const auto first = solve(*manager).at("warm.mps");
-    const auto second = solve(*manager).at("warm.mps");
+    auto cold_manager = make_manager();
+    cold_manager->DistributeSubproblems();
+    const auto cold = solve(*cold_manager).at("warm.mps");
 
-    // Persistent workers keep no basis between solves: each solve starts cold
-    EXPECT_EQ(second.simplex_iter, first.simplex_iter);
+    // math_opt::Solve builds a new solver at each call: persistent workers only warm start
+    // with the basis stored at the previous iteration
+    EXPECT_LT(warm.simplex_iter, cold.simplex_iter);
+    EXPECT_NEAR(warm.subproblem_cost, cold.subproblem_cost, 1e-9);
 }
 
 // ---------------------------------------------------------------------------
